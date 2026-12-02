@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -7,33 +7,33 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Storefront", "Storefront", "{D48E5688-716B-9CE1-9141-6E93359A8929}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Api", "src\Storefront\GiftCard.Storefront.Api\GiftCard.Storefront.Api.csproj", "{96304FD5-A2CD-422B-A5DF-DFDF6ECC0067}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Api", "src\Storefront\Api\GiftCard.Storefront.Api.csproj", "{96304FD5-A2CD-422B-A5DF-DFDF6ECC0067}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Application", "src\Storefront\GiftCard.Storefront.Application\GiftCard.Storefront.Application.csproj", "{1C667CB9-0320-423C-858B-6B375C5C78C9}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Application", "src\Storefront\Application\GiftCard.Storefront.Application.csproj", "{1C667CB9-0320-423C-858B-6B375C5C78C9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Domain", "src\Storefront\GiftCard.Storefront.Domain\GiftCard.Storefront.Domain.csproj", "{D7086733-DBBF-461B-8588-29C93DCEDB71}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Domain", "src\Storefront\Domain\GiftCard.Storefront.Domain.csproj", "{D7086733-DBBF-461B-8588-29C93DCEDB71}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Infrastructure", "src\Storefront\GiftCard.Storefront.Infrastructure\GiftCard.Storefront.Infrastructure.csproj", "{82462A5A-6AB5-421B-8EF5-E619F1F81222}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Infrastructure", "src\Storefront\Infrastructure\GiftCard.Storefront.Infrastructure.csproj", "{82462A5A-6AB5-421B-8EF5-E619F1F81222}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Rewards", "Rewards", "{B7004942-B864-0BEF-C07D-72C0FD9E9609}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Api", "src\Rewards\GiftCard.Rewards.Api\GiftCard.Rewards.Api.csproj", "{16F3DA0F-514B-4061-AC63-4DD1660B0159}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Api", "src\Rewards\Api\GiftCard.Rewards.Api.csproj", "{16F3DA0F-514B-4061-AC63-4DD1660B0159}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Application", "src\Rewards\GiftCard.Rewards.Application\GiftCard.Rewards.Application.csproj", "{CEB70E3B-5EA5-4F1B-9521-DC6501E1D65B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Application", "src\Rewards\Application\GiftCard.Rewards.Application.csproj", "{CEB70E3B-5EA5-4F1B-9521-DC6501E1D65B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Domain", "src\Rewards\GiftCard.Rewards.Domain\GiftCard.Rewards.Domain.csproj", "{5AFEE6FC-266A-4C05-A69F-AB62AC98917E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Domain", "src\Rewards\Domain\GiftCard.Rewards.Domain.csproj", "{5AFEE6FC-266A-4C05-A69F-AB62AC98917E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Infrastructure", "src\Rewards\GiftCard.Rewards.Infrastructure\GiftCard.Rewards.Infrastructure.csproj", "{39B6A97C-C907-4220-91F2-3A3FC63FACD5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Infrastructure", "src\Rewards\Infrastructure\GiftCard.Rewards.Infrastructure.csproj", "{39B6A97C-C907-4220-91F2-3A3FC63FACD5}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Checkout", "Checkout", "{8EB7DE7A-CA56-B1A5-15B6-24AC32ECE643}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Domain", "src\Checkout\GiftCard.Checkout.Domain\GiftCard.Checkout.Domain.csproj", "{6D111B98-A768-4842-A576-BFEA383BF4E8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Domain", "src\Checkout\Domain\GiftCard.Checkout.Domain.csproj", "{6D111B98-A768-4842-A576-BFEA383BF4E8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Infrastructure", "src\Checkout\GiftCard.Checkout.Infrastructure\GiftCard.Checkout.Infrastructure.csproj", "{1B5EA000-6302-4681-8838-84183EE0AE6E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Infrastructure", "src\Checkout\Infrastructure\GiftCard.Checkout.Infrastructure.csproj", "{1B5EA000-6302-4681-8838-84183EE0AE6E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Application", "src\Checkout\GiftCard.Checkout.Application\GiftCard.Checkout.Application.csproj", "{AAC51409-D005-4219-BC53-1C4423BA8DA7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Application", "src\Checkout\Application\GiftCard.Checkout.Application.csproj", "{AAC51409-D005-4219-BC53-1C4423BA8DA7}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Api", "src\Checkout\GiftCard.Checkout.Api\GiftCard.Checkout.Api.csproj", "{F3AF4A44-D789-40E6-8CFB-88960C062B1C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Api", "src\Checkout\Api\GiftCard.Checkout.Api.csproj", "{F3AF4A44-D789-40E6-8CFB-88960C062B1C}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject

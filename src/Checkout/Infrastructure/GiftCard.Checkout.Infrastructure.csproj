@@ -1,7 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\GiftCard.Storefront.Domain\GiftCard.Storefront.Domain.csproj" />
+    <ProjectReference Include="..\Application\GiftCard.Checkout.Application.csproj" />
+    <ProjectReference Include="..\Domain\GiftCard.Checkout.Domain.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
