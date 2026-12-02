@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Application\GiftCard.Checkout.Application.csproj" />
     <ProjectReference Include="..\Domain\GiftCard.Checkout.Domain.csproj" />
+    <ProjectReference Include="..\..\Storefront\Application\GiftCard.Storefront.Application.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
