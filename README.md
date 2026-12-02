@@ -1,7 +1,7 @@
 
-# GiftCard Microservices
+# GiftCard System
 
-A digital gift card platform built with C#, ASP.NET Core (.NET 10), Microservices, Clean Architecture, and Domain-Driven Design (DDD).
+A digital gift card platform built with C#, ASP.NET Core (.NET 10), Modular Monolith Architecture, Clean Architecture, and Domain-Driven Design (DDD).
 
 ## Features
 - User authentication and gift card catalog
@@ -10,6 +10,14 @@ A digital gift card platform built with C#, ASP.NET Core (.NET 10), Microservice
 - Loyalty points and discounts
 
 ## Architecture
-Three microservices: Storefront, Checkout, and Rewards.
+Three logical modules: Storefront, Checkout, and Rewards.
 
-Each service follows Clean Architecture and owns its data.
+The system runs as a single application, with clear domain boundaries and independent business logic for each module.
+
+## Tech Stack
+- C# / .NET 10
+- ASP.NET Core
+- PostgreSQL / EF Core
+- xUnit
+
+> Work in progress.

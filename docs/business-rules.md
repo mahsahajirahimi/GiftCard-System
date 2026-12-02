@@ -2,22 +2,19 @@
 # Business Rules
 
 ## Currency
-- All prices use USD.
-- Monetary calculations use decimal values.
+- All prices use USD with decimal precision.
 - Order prices remain unchanged after checkout.
 
 ## Order
 
-States:
-`PendingPayment`, `PaymentFailed`, `Paid`, `Fulfilled`, `Cancelled`
+States: `PendingPayment`, `PaymentFailed`, `Paid`, `Fulfilled`, `Cancelled`
 
 Rules:
 - Orders must contain at least one item.
-- Payment success: PendingPayment -> Paid.
-- Payment failure: PendingPayment -> PaymentFailed.
-- Failed orders may retry payment.
+- Successful payment marks the order as Paid.
+- Failed payment allows a new payment attempt.
 - Only Paid orders can become Fulfilled.
-- Cancelled or Fulfilled orders cannot be modified.
+- Cancelled orders cannot be paid or fulfilled.
 
 ## Payment
 
@@ -36,7 +33,6 @@ States: `Issued`, `Delivered`, `Expired`
 Rules:
 - Cards are issued only after successful payment.
 - Each purchased unit receives one unique card.
-- Only Issued cards can be delivered.
 - Expired cards cannot be reactivated.
 - Duplicate issuance is prohibited.
 
@@ -50,19 +46,17 @@ Rules:
 - Maximum discount: 20% of order subtotal.
 - Points are earned from the net paid amount.
 - New points cannot be used on the same order.
-- Points are reserved before payment.
 - Failed payments release reserved points.
-- Successful payments confirm redemption.
 - Points cannot be spent twice.
 
-## Cross-Service Rules
+## Consistency
 
-- OrderPaid triggers gift card issuance.
-- GiftCardsDelivered triggers order fulfillment.
-- OrderFulfilled triggers loyalty rewards.
-- Events must be processed idempotently.
-- Transactional Outbox ensures reliable publishing.
+- Successful payment enables gift card issuance.
+- Gift card delivery completes the order.
+- Completed orders earn loyalty points.
+- Critical operations must be idempotent.
+- Related database changes must use appropriate transactions.
 
-## Required Tests
+## Testing
 
-Test valid and invalid state transitions, failed payments, duplicate card issuance, expired cards, discount limits, and double redemption.
+Tests must cover state transitions, failed payments, duplicate issuance, expired cards, discount limits, and double redemption.

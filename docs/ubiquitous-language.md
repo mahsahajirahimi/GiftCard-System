@@ -9,14 +9,16 @@ GiftCard is a platform for purchasing and delivering digital gift cards.
 | GiftCardProduct | A catalog product with a price and face value. |
 | Cart | Products selected before checkout. |
 | Order | A purchase with fixed prices and quantities. |
-| Payment | An attempt to pay for an order. |
+| Payment | A payment attempt associated with an order. |
 | GiftCard | A unique digital card issued after payment. |
-| LoyaltyAccount | Tracks earned, reserved, and redeemed points. |
+| LoyaltyAccount | Tracks customer reward points. |
 | LoyaltyPoints | Rewards used for future discounts. |
 
-## Key Distinctions
+## Key Principles
 
-- A GiftCardProduct is sold in the catalog; a GiftCard is issued after purchase.
-- An Order may have multiple payment attempts but can only be fulfilled once.
 - All monetary values use USD.
-- Each bounded context owns its domain model and business rules.
+- Order prices are fixed at checkout.
+- Each bounded context owns its domain model.
+- Business rules are enforced by domain aggregates.
+- An order may have multiple payment attempts but can only be fulfilled once.
+- Gift cards are issued only after successful payment.
