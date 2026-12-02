@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -42,6 +42,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Rewards.Domain.Tests", "tests\GiftCard.Rewards.Domain.Tests\GiftCard.Rewards.Domain.Tests.csproj", "{1D158749-4A6E-4DF9-A784-C6E19D8F3688}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Domain.Tests", "tests\GiftCard.Checkout.Domain.Tests\GiftCard.Checkout.Domain.Tests.csproj", "{0ADF1D10-F5A1-42C3-92C7-15A8D9556F12}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Checkout.Application.Tests", "tests\GiftCard.Checkout.Application.Tests\GiftCard.Checkout.Application.Tests.csproj", "{4AE09619-38CB-4C92-A461-C33845CC4FC8}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Application", "Application", "{07EF6C9A-412E-738C-65C5-7AE7FF3EB140}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -233,6 +237,18 @@ Global
 		{0ADF1D10-F5A1-42C3-92C7-15A8D9556F12}.Release|x64.Build.0 = Release|Any CPU
 		{0ADF1D10-F5A1-42C3-92C7-15A8D9556F12}.Release|x86.ActiveCfg = Release|Any CPU
 		{0ADF1D10-F5A1-42C3-92C7-15A8D9556F12}.Release|x86.Build.0 = Release|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Debug|x64.Build.0 = Debug|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Debug|x86.Build.0 = Debug|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Release|x64.ActiveCfg = Release|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Release|x64.Build.0 = Release|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Release|x86.ActiveCfg = Release|Any CPU
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -256,5 +272,7 @@ Global
 		{A1E42883-B908-4529-AACB-D5CF152C5C4D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{1D158749-4A6E-4DF9-A784-C6E19D8F3688} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{0ADF1D10-F5A1-42C3-92C7-15A8D9556F12} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{4AE09619-38CB-4C92-A461-C33845CC4FC8} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{07EF6C9A-412E-738C-65C5-7AE7FF3EB140} = {8EB7DE7A-CA56-B1A5-15B6-24AC32ECE643}
 	EndGlobalSection
 EndGlobal
