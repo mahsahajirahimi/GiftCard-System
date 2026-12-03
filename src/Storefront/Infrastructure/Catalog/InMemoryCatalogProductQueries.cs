@@ -1,3 +1,4 @@
+using GiftCard.Storefront.Application.Catalog.Abstractions;
 using GiftCard.Storefront.Application.Catalog.Contracts;
 
 namespace GiftCard.Storefront.Infrastructure.Catalog;
@@ -5,35 +6,31 @@ namespace GiftCard.Storefront.Infrastructure.Catalog;
 public sealed class InMemoryCatalogProductQueries
     : ICatalogProductQueries
 {
-    public static readonly Guid DemoProductId =
-        Guid.Parse("00000000-0000-0000-0000-000000000025");
+    private readonly IGiftCardProductRepository _products;
 
-    private readonly IReadOnlyDictionary<Guid, CatalogProductDetails>
-        _products;
-
-    public InMemoryCatalogProductQueries()
+    public InMemoryCatalogProductQueries(
+        IGiftCardProductRepository products)
     {
-        var product = new CatalogProductDetails(
-            DemoProductId,
-            "Digital Gift Card",
-            25m,
-            25m,
-            true);
-
-        _products = new Dictionary<Guid, CatalogProductDetails>
-        {
-            [product.ProductId] = product
-        };
+        _products = products
+            ?? throw new ArgumentNullException(nameof(products));
     }
 
-    public Task<CatalogProductDetails?> GetByIdAsync(
+    public async Task<CatalogProductDetails?> GetByIdAsync(
         Guid productId,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        var product = await _products.GetByIdAsync(
+            productId,
+            cancellationToken);
 
-        _products.TryGetValue(productId, out var product);
+        if (product is null)
+            return null;
 
-        return Task.FromResult(product);
+        return new CatalogProductDetails(
+            product.Id,
+            product.Name,
+            product.PriceUsd,
+            product.FaceValueUsd,
+            product.IsActive);
     }
 }

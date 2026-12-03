@@ -49,6 +49,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Infrastructure", "Infrastru
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Application", "Application", "{E4BEB678-4D01-5122-7FC2-6C9E1769237A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiftCard.Storefront.Application.Tests", "tests\GiftCard.Storefront.Application.Tests\GiftCard.Storefront.Application.Tests.csproj", "{1D69EBB0-B263-4FC8-B00A-080C2C489E13}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -239,6 +241,18 @@ Global
 		{07685C01-A1E6-4114-9458-F5C34B376F4F}.Release|x64.Build.0 = Release|Any CPU
 		{07685C01-A1E6-4114-9458-F5C34B376F4F}.Release|x86.ActiveCfg = Release|Any CPU
 		{07685C01-A1E6-4114-9458-F5C34B376F4F}.Release|x86.Build.0 = Release|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Debug|x64.Build.0 = Debug|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Debug|x86.Build.0 = Debug|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Release|x64.ActiveCfg = Release|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Release|x64.Build.0 = Release|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Release|x86.ActiveCfg = Release|Any CPU
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -265,5 +279,6 @@ Global
 		{07685C01-A1E6-4114-9458-F5C34B376F4F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{06CF4D56-B3A3-4D80-1998-42B156178C15} = {8EB7DE7A-CA56-B1A5-15B6-24AC32ECE643}
 		{E4BEB678-4D01-5122-7FC2-6C9E1769237A} = {D48E5688-716B-9CE1-9141-6E93359A8929}
+		{1D69EBB0-B263-4FC8-B00A-080C2C489E13} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

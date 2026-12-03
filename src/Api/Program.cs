@@ -1,9 +1,10 @@
-
 using GiftCard.Checkout.Application.Ordering.Abstractions;
 using GiftCard.Checkout.Application.Ordering.UseCases;
 using GiftCard.Checkout.Infrastructure.Catalog;
 using GiftCard.Checkout.Infrastructure.Ordering;
+using GiftCard.Storefront.Application.Catalog.Abstractions;
 using GiftCard.Storefront.Application.Catalog.Contracts;
+using GiftCard.Storefront.Application.Catalog.UseCases;
 using GiftCard.Storefront.Infrastructure.Catalog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,8 +12,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 builder.Services.AddSingleton<
+    IGiftCardProductRepository,
+    InMemoryGiftCardProductRepository>();
+
+builder.Services.AddScoped<
     ICatalogProductQueries,
     InMemoryCatalogProductQueries>();
+
+builder.Services.AddScoped<CatalogProductManagementUseCase>();
 
 builder.Services.AddScoped<
     ICatalogProductReader,
@@ -29,6 +36,9 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
+
+    scope.ServiceProvider
+        .GetRequiredService<CatalogProductManagementUseCase>();
 
     scope.ServiceProvider
         .GetRequiredService<PlaceOrderUseCase>();
