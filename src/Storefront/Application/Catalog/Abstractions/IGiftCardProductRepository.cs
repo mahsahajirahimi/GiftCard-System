@@ -12,6 +12,9 @@ public interface IGiftCardProductRepository
         Guid productId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<GiftCardProduct>> GetAllAsync(
+        CancellationToken cancellationToken = default);
+
     Task SaveAsync(
         GiftCardProduct product,
         CancellationToken cancellationToken = default);

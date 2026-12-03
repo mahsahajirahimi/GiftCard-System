@@ -37,6 +37,17 @@ public sealed class InMemoryGiftCardProductRepository
         return Task.FromResult(product);
     }
 
+    public Task<IReadOnlyList<GiftCardProduct>> GetAllAsync(
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IReadOnlyList<GiftCardProduct> products =
+            _products.Values.ToArray();
+
+        return Task.FromResult(products);
+    }
+
     public Task SaveAsync(
         GiftCardProduct product,
         CancellationToken cancellationToken = default)

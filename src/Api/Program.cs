@@ -20,6 +20,7 @@ builder.Services.AddScoped<
     InMemoryCatalogProductQueries>();
 
 builder.Services.AddScoped<CatalogProductManagementUseCase>();
+builder.Services.AddScoped<GetCatalogProductsUseCase>();
 
 builder.Services.AddScoped<
     ICatalogProductReader,
@@ -37,11 +38,23 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
 
-    scope.ServiceProvider
+    var catalogManager = scope.ServiceProvider
         .GetRequiredService<CatalogProductManagementUseCase>();
 
     scope.ServiceProvider
+        .GetRequiredService<GetCatalogProductsUseCase>();
+
+    scope.ServiceProvider
         .GetRequiredService<PlaceOrderUseCase>();
+
+    var demo = await catalogManager.CreateAsync(
+        "Digital Gift Card",
+        25m,
+        25m);
+
+    app.Logger.LogInformation(
+        "Development catalog product ID: {ProductId}",
+        demo.ProductId);
 }
 
 app.UseHttpsRedirection();
