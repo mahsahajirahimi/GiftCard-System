@@ -1,3 +1,6 @@
+using System.Text;
+using System.Threading.RateLimiting;
+using GiftCard.Api.Security;
 using GiftCard.Checkout.Application.Ordering.Abstractions;
 using GiftCard.Checkout.Application.Ordering.UseCases;
 using GiftCard.Checkout.Infrastructure.Catalog;
@@ -5,11 +8,80 @@ using GiftCard.Checkout.Infrastructure.Ordering;
 using GiftCard.Storefront.Application.Catalog.Abstractions;
 using GiftCard.Storefront.Application.Catalog.Contracts;
 using GiftCard.Storefront.Application.Catalog.UseCases;
+using GiftCard.Storefront.Application.Identity.Abstractions;
+using GiftCard.Storefront.Application.Identity.UseCases;
 using GiftCard.Storefront.Infrastructure.Catalog;
+using GiftCard.Storefront.Infrastructure.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+var jwtSecret = builder.Configuration["Jwt:SigningKey"];
+
+if (string.IsNullOrWhiteSpace(jwtSecret) ||
+    Encoding.UTF8.GetByteCount(jwtSecret) < 32)
+{
+    throw new InvalidOperationException(
+        "Configure Jwt:SigningKey with at least 32 bytes.");
+}
+
+var signingKey = new SymmetricSecurityKey(
+    Encoding.UTF8.GetBytes(jwtSecret));
+
+var issuer = builder.Configuration["Jwt:Issuer"]
+    ?? "GiftCardSystem";
+
+var audience = builder.Configuration["Jwt:Audience"]
+    ?? "GiftCardApi";
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = issuer,
+
+                ValidateAudience = true,
+                ValidAudience = audience,
+
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(30),
+
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = signingKey,
+
+                RoleClaimType = "role"
+            };
+    });
+
+builder.Services.AddAuthorization();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+
+    options.AddPolicy("auth", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey:
+                context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 builder.Services.AddSingleton<
     IGiftCardProductRepository,
@@ -21,6 +93,20 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<CatalogProductManagementUseCase>();
 builder.Services.AddScoped<GetCatalogProductsUseCase>();
+
+builder.Services.AddSingleton<
+    IUserAccountRepository,
+    InMemoryUserAccountRepository>();
+
+builder.Services.AddSingleton<
+    IPasswordHashService,
+    IdentityPasswordHashService>();
+
+builder.Services.AddSingleton<
+    IAccessTokenIssuer,
+    JwtTokenIssuer>();
+
+builder.Services.AddScoped<AuthenticationUseCase>();
 
 builder.Services.AddScoped<
     ICatalogProductReader,
@@ -38,7 +124,28 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
 
-    var catalogManager = scope.ServiceProvider
+    var auth = scope.ServiceProvider
+        .GetRequiredService<AuthenticationUseCase>();
+
+    var adminEmail = app.Configuration["BootstrapAdmin:Email"];
+    var adminPassword =
+        app.Configuration["BootstrapAdmin:Password"];
+
+    if (!string.IsNullOrEmpty(adminEmail) ||
+        !string.IsNullOrEmpty(adminPassword))
+    {
+        if (string.IsNullOrWhiteSpace(adminEmail) ||
+            string.IsNullOrWhiteSpace(adminPassword))
+        {
+            throw new InvalidOperationException(
+                "Both BootstrapAdmin credentials are required.");
+        }
+
+        await auth.ProvisionAdminAsync(
+            adminEmail, adminPassword);
+    }
+
+    var catalog = scope.ServiceProvider
         .GetRequiredService<CatalogProductManagementUseCase>();
 
     scope.ServiceProvider
@@ -47,7 +154,7 @@ if (app.Environment.IsDevelopment())
     scope.ServiceProvider
         .GetRequiredService<PlaceOrderUseCase>();
 
-    var demo = await catalogManager.CreateAsync(
+    var demo = await catalog.CreateAsync(
         "Digital Gift Card",
         25m,
         25m);
@@ -58,6 +165,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
