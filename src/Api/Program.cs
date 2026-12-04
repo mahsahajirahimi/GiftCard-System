@@ -15,10 +15,46 @@ using GiftCard.Storefront.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
+using GiftCard.Checkout.Infrastructure.Persistence;
+using GiftCard.Storefront.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+var databaseConnection =
+    builder.Configuration.GetConnectionString("GiftCard");
+
+builder.Services.AddDbContext<StorefrontDbContext>(options =>
+{
+    if (string.IsNullOrWhiteSpace(databaseConnection))
+    {
+        throw new InvalidOperationException(
+            "ConnectionStrings:GiftCard is not configured.");
+    }
+
+    options.UseNpgsql(
+        databaseConnection,
+        npgsql => npgsql.MigrationsHistoryTable(
+            "__EFMigrationsHistory",
+            StorefrontDbContext.Schema));
+});
+
+builder.Services.AddDbContext<CheckoutDbContext>(options =>
+{
+    if (string.IsNullOrWhiteSpace(databaseConnection))
+    {
+        throw new InvalidOperationException(
+            "ConnectionStrings:GiftCard is not configured.");
+    }
+
+    options.UseNpgsql(
+        databaseConnection,
+        npgsql => npgsql.MigrationsHistoryTable(
+            "__EFMigrationsHistory",
+            CheckoutDbContext.Schema));
+});
 
 var jwtSecret = builder.Configuration["Jwt:SigningKey"];
 
