@@ -1,3 +1,6 @@
+using GiftCard.Checkout.Domain.Ordering.Aggregates;
+using GiftCard.Checkout.Domain.Ordering.Entities;
+using GiftCard.Checkout.Domain.Payments.Aggregates;
 using Microsoft.EntityFrameworkCore;
 
 namespace GiftCard.Checkout.Infrastructure.Persistence;
@@ -12,11 +15,20 @@ public sealed class CheckoutDbContext : DbContext
     {
     }
 
+    public DbSet<Order> Orders => Set<Order>();
+
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
+    public DbSet<Payment> Payments => Set<Payment>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.HasDefaultSchema(Schema);
+
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(CheckoutDbContext).Assembly);
     }
 }

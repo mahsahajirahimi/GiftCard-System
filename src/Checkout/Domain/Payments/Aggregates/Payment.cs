@@ -5,13 +5,18 @@ namespace GiftCard.Checkout.Domain.Payments.Aggregates;
 
 public sealed class Payment
 {
-    public Guid Id { get; }
-    public Guid OrderId { get; }
-    public decimal AmountUsd { get; }
+    public Guid Id { get; private set; }
+    public Guid OrderId { get; private set; }
+    public decimal AmountUsd { get; private set; }
 
     public PaymentStatus Status { get; private set; }
     public string? GatewayTransactionId { get; private set; }
     public string? FailureReason { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
+
+    private Payment()
+    {
+    }
 
     private Payment(Guid orderId, decimal amountUsd)
     {
@@ -19,21 +24,18 @@ public sealed class Payment
         OrderId = orderId;
         AmountUsd = amountUsd;
         Status = PaymentStatus.Pending;
+        CreatedAtUtc = DateTime.UtcNow;
     }
 
-    public static Payment Start(
-        Guid orderId,
-        decimal amountUsd)
+    public static Payment Start(Guid orderId, decimal amountUsd)
     {
         if (orderId == Guid.Empty)
-            throw new DomainException(
-                "Invalid order ID.");
+            throw new DomainException("Invalid order ID.");
 
         if (amountUsd <= 0 ||
             decimal.Round(amountUsd, 2) != amountUsd)
         {
-            throw new DomainException(
-                "Invalid payment amount.");
+            throw new DomainException("Invalid payment amount.");
         }
 
         return new Payment(orderId, amountUsd);
@@ -42,8 +44,7 @@ public sealed class Payment
     public void Succeed(string transactionId)
     {
         if (string.IsNullOrWhiteSpace(transactionId))
-            throw new DomainException(
-                "Transaction ID is required.");
+            throw new DomainException("Transaction ID is required.");
 
         transactionId = transactionId.Trim();
 
@@ -67,8 +68,7 @@ public sealed class Payment
     public void Fail(string reason)
     {
         if (string.IsNullOrWhiteSpace(reason))
-            throw new DomainException(
-                "Failure reason is required.");
+            throw new DomainException("Failure reason is required.");
 
         if (Status == PaymentStatus.Failed)
             return;

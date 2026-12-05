@@ -6,15 +6,21 @@ namespace GiftCard.Checkout.Domain.Ordering.Aggregates;
 
 public sealed class Order
 {
-    public Guid Id { get; }
-    public Guid CustomerId { get; }
-    public IReadOnlyList<OrderItem> Items { get; }
+    private readonly List<OrderItem> _items = new();
+
+    public Guid Id { get; private set; }
+    public Guid CustomerId { get; private set; }
+    public IReadOnlyList<OrderItem> Items => _items.AsReadOnly();
 
     public OrderStatus Status { get; private set; }
 
-    public decimal SubtotalUsd { get; }
-    public decimal DiscountUsd { get; }
-    public decimal TotalUsd { get; }
+    public decimal SubtotalUsd { get; private set; }
+    public decimal DiscountUsd { get; private set; }
+    public decimal TotalUsd { get; private set; }
+
+    private Order()
+    {
+    }
 
     private Order(
         Guid customerId,
@@ -23,7 +29,7 @@ public sealed class Order
     {
         Id = Guid.NewGuid();
         CustomerId = customerId;
-        Items = items;
+        _items.AddRange(items);
 
         SubtotalUsd = items.Sum(x => x.LineTotalUsd);
         DiscountUsd = discountUsd;
@@ -38,8 +44,7 @@ public sealed class Order
         decimal discountUsd = 0m)
     {
         if (customerId == Guid.Empty)
-            throw new DomainException(
-                "Invalid customer ID.");
+            throw new DomainException("Invalid customer ID.");
 
         ArgumentNullException.ThrowIfNull(items);
 
@@ -49,14 +54,14 @@ public sealed class Order
             throw new DomainException(
                 "An order must contain at least one item.");
 
-        decimal subtotal = snapshot.Sum(
-            x => x.LineTotalUsd);
+        decimal subtotal = snapshot.Sum(x => x.LineTotalUsd);
 
         if (discountUsd < 0 ||
             decimal.Round(discountUsd, 2) != discountUsd ||
             discountUsd > subtotal)
-            throw new DomainException(
-                "Invalid discount.");
+        {
+            throw new DomainException("Invalid discount.");
+        }
 
         return new Order(
             customerId,

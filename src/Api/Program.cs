@@ -5,13 +5,15 @@ using GiftCard.Api.Security;
 
 using GiftCard.Checkout.Application.Ordering.Abstractions;
 using GiftCard.Checkout.Application.Ordering.UseCases;
+using GiftCard.Checkout.Application.Payments.Abstractions;
 using GiftCard.Checkout.Infrastructure.Catalog;
 using GiftCard.Checkout.Infrastructure.Ordering;
+using GiftCard.Checkout.Infrastructure.Payments;
 using GiftCard.Checkout.Infrastructure.Persistence;
 
 using GiftCard.Storefront.Application.Catalog.Abstractions;
-using GiftCard.Storefront.Application.Catalog.UseCases;
 using GiftCard.Storefront.Application.Catalog.Contracts;
+using GiftCard.Storefront.Application.Catalog.UseCases;
 using GiftCard.Storefront.Application.Identity.Abstractions;
 using GiftCard.Storefront.Application.Identity.UseCases;
 
@@ -136,6 +138,10 @@ if (builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddSingleton<
         IUserAccountRepository,
         InMemoryUserAccountRepository>();
+
+    builder.Services.AddSingleton<
+        IOrderRepository,
+        InMemoryOrderRepository>();
 }
 else
 {
@@ -146,6 +152,14 @@ else
     builder.Services.AddScoped<
         IUserAccountRepository,
         EfUserAccountRepository>();
+
+    builder.Services.AddScoped<
+        IOrderRepository,
+        EfOrderRepository>();
+
+    builder.Services.AddScoped<
+        IPaymentRepository,
+        EfPaymentRepository>();
 }
 
 builder.Services.AddScoped<
@@ -168,10 +182,6 @@ builder.Services.AddScoped<AuthenticationUseCase>();
 builder.Services.AddScoped<
     ICatalogProductReader,
     InProcessCatalogProductReader>();
-
-builder.Services.AddSingleton<
-    IOrderRepository,
-    InMemoryOrderRepository>();
 
 builder.Services.AddScoped<PlaceOrderUseCase>();
 
@@ -228,11 +238,10 @@ if (app.Environment.IsDevelopment())
         }
     }
 
-    var productRepository = scope.ServiceProvider
+    var products = scope.ServiceProvider
         .GetRequiredService<IGiftCardProductRepository>();
 
-    var existingProducts =
-        await productRepository.GetAllAsync();
+    var existingProducts = await products.GetAllAsync();
 
     if (existingProducts.Count == 0)
     {
