@@ -1,23 +1,31 @@
 using System.Text;
 using System.Threading.RateLimiting;
+
 using GiftCard.Api.Security;
+
 using GiftCard.Checkout.Application.Ordering.Abstractions;
 using GiftCard.Checkout.Application.Ordering.UseCases;
 using GiftCard.Checkout.Infrastructure.Catalog;
 using GiftCard.Checkout.Infrastructure.Ordering;
+using GiftCard.Checkout.Infrastructure.Persistence;
+
 using GiftCard.Storefront.Application.Catalog.Abstractions;
-using GiftCard.Storefront.Application.Catalog.Contracts;
 using GiftCard.Storefront.Application.Catalog.UseCases;
+using GiftCard.Storefront.Application.Catalog.Contracts;
 using GiftCard.Storefront.Application.Identity.Abstractions;
 using GiftCard.Storefront.Application.Identity.UseCases;
+
+using GiftCard.Storefront.Domain.Identity.Aggregates;
+using GiftCard.Storefront.Domain.Identity.Enums;
+
 using GiftCard.Storefront.Infrastructure.Catalog;
 using GiftCard.Storefront.Infrastructure.Identity;
+using GiftCard.Storefront.Infrastructure.Persistence;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.IdentityModel.Tokens;
-using GiftCard.Checkout.Infrastructure.Persistence;
-using GiftCard.Storefront.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -119,9 +127,26 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
-builder.Services.AddSingleton<
-    IGiftCardProductRepository,
-    InMemoryGiftCardProductRepository>();
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddSingleton<
+        IGiftCardProductRepository,
+        InMemoryGiftCardProductRepository>();
+
+    builder.Services.AddSingleton<
+        IUserAccountRepository,
+        InMemoryUserAccountRepository>();
+}
+else
+{
+    builder.Services.AddScoped<
+        IGiftCardProductRepository,
+        EfGiftCardProductRepository>();
+
+    builder.Services.AddScoped<
+        IUserAccountRepository,
+        EfUserAccountRepository>();
+}
 
 builder.Services.AddScoped<
     ICatalogProductQueries,
@@ -129,10 +154,6 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<CatalogProductManagementUseCase>();
 builder.Services.AddScoped<GetCatalogProductsUseCase>();
-
-builder.Services.AddSingleton<
-    IUserAccountRepository,
-    InMemoryUserAccountRepository>();
 
 builder.Services.AddSingleton<
     IPasswordHashService,
@@ -163,7 +184,15 @@ if (app.Environment.IsDevelopment())
     var auth = scope.ServiceProvider
         .GetRequiredService<AuthenticationUseCase>();
 
-    var adminEmail = app.Configuration["BootstrapAdmin:Email"];
+    var users = scope.ServiceProvider
+        .GetRequiredService<IUserAccountRepository>();
+
+    var catalog = scope.ServiceProvider
+        .GetRequiredService<CatalogProductManagementUseCase>();
+
+    var adminEmail =
+        app.Configuration["BootstrapAdmin:Email"];
+
     var adminPassword =
         app.Configuration["BootstrapAdmin:Password"];
 
@@ -177,27 +206,45 @@ if (app.Environment.IsDevelopment())
                 "Both BootstrapAdmin credentials are required.");
         }
 
-        await auth.ProvisionAdminAsync(
-            adminEmail, adminPassword);
+        var normalizedEmail =
+            UserAccount.NormalizeEmail(adminEmail);
+
+        var existingAdmin =
+            await users.GetByEmailAsync(normalizedEmail);
+
+        if (existingAdmin is null)
+        {
+            await auth.ProvisionAdminAsync(
+                adminEmail,
+                adminPassword);
+
+            app.Logger.LogInformation(
+                "Development admin account created.");
+        }
+        else if (existingAdmin.Role != UserRole.Admin)
+        {
+            throw new InvalidOperationException(
+                "Bootstrap admin email belongs to a non-admin user.");
+        }
     }
 
-    var catalog = scope.ServiceProvider
-        .GetRequiredService<CatalogProductManagementUseCase>();
+    var productRepository = scope.ServiceProvider
+        .GetRequiredService<IGiftCardProductRepository>();
 
-    scope.ServiceProvider
-        .GetRequiredService<GetCatalogProductsUseCase>();
+    var existingProducts =
+        await productRepository.GetAllAsync();
 
-    scope.ServiceProvider
-        .GetRequiredService<PlaceOrderUseCase>();
+    if (existingProducts.Count == 0)
+    {
+        var demo = await catalog.CreateAsync(
+            "Digital Gift Card",
+            25m,
+            25m);
 
-    var demo = await catalog.CreateAsync(
-        "Digital Gift Card",
-        25m,
-        25m);
-
-    app.Logger.LogInformation(
-        "Development catalog product ID: {ProductId}",
-        demo.ProductId);
+        app.Logger.LogInformation(
+            "Development catalog product ID: {ProductId}",
+            demo.ProductId);
+    }
 }
 
 app.UseHttpsRedirection();

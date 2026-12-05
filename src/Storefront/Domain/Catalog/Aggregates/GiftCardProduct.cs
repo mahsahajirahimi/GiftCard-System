@@ -5,10 +5,10 @@ namespace GiftCard.Storefront.Domain.Catalog.Aggregates;
 
 public sealed class GiftCardProduct
 {
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
     public string Name { get; private set; }
     public decimal PriceUsd { get; private set; }
-    public decimal FaceValueUsd { get; }
+    public decimal FaceValueUsd { get; private set; }
 
     public GiftCardProductStatus Status { get; private set; }
 

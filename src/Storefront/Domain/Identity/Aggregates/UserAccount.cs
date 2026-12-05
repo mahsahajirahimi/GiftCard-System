@@ -6,10 +6,10 @@ namespace GiftCard.Storefront.Domain.Identity.Aggregates;
 
 public sealed class UserAccount
 {
-    public Guid Id { get; }
-    public string Email { get; }
-    public string PasswordHash { get; }
-    public UserRole Role { get; }
+    public Guid Id { get; private set; }
+    public string Email { get; private set; }
+    public string PasswordHash { get; private set; }
+    public UserRole Role { get; private set; }
 
     private UserAccount(
         string email,
