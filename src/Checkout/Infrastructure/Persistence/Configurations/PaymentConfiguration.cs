@@ -20,8 +20,6 @@ public sealed class PaymentConfiguration
         builder.Property(x => x.OrderId)
             .IsRequired();
 
-        builder.HasIndex(x => x.OrderId);
-
         builder.HasOne<Order>()
             .WithMany()
             .HasForeignKey(x => x.OrderId)
@@ -30,6 +28,10 @@ public sealed class PaymentConfiguration
         builder.Property(x => x.AmountUsd)
             .HasPrecision(18, 2)
             .IsRequired();
+
+        builder.Property(x => x.IdempotencyKey)
+            .HasMaxLength(128)
+            .IsRequired(false);
 
         builder.Property(x => x.Status)
             .HasConversion<string>()
@@ -44,5 +46,25 @@ public sealed class PaymentConfiguration
 
         builder.Property(x => x.FailureReason)
             .HasMaxLength(500);
+
+        builder.HasIndex(x => new
+            {
+                x.OrderId,
+                x.IdempotencyKey
+            })
+            .IsUnique()
+            .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+        builder.HasIndex(x => x.OrderId)
+            .IsUnique()
+            .HasFilter("\"Status\" = 'Pending'");
+
+        builder.HasIndex(x => new
+            {
+                x.OrderId,
+                x.Status
+            })
+            .IsUnique()
+            .HasFilter("\"Status\" = 'Succeeded'");
     }
 }

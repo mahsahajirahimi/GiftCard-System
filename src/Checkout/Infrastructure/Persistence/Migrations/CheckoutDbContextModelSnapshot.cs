@@ -109,6 +109,10 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid");
 
@@ -119,7 +123,17 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OrderId");
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.HasIndex("OrderId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+                    b.HasIndex("OrderId", "Status")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Succeeded'");
 
                     b.ToTable("payments", "checkout");
                 });

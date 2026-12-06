@@ -1,3 +1,4 @@
+
 using GiftCard.Checkout.Domain.Exceptions;
 using GiftCard.Checkout.Domain.Payments.Enums;
 
@@ -12,22 +13,30 @@ public sealed class Payment
     public PaymentStatus Status { get; private set; }
     public string? GatewayTransactionId { get; private set; }
     public string? FailureReason { get; private set; }
+    public string? IdempotencyKey { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
 
     private Payment()
     {
     }
 
-    private Payment(Guid orderId, decimal amountUsd)
+    private Payment(
+        Guid orderId,
+        decimal amountUsd,
+        string? idempotencyKey)
     {
         Id = Guid.NewGuid();
         OrderId = orderId;
         AmountUsd = amountUsd;
+        IdempotencyKey = idempotencyKey;
         Status = PaymentStatus.Pending;
         CreatedAtUtc = DateTime.UtcNow;
     }
 
-    public static Payment Start(Guid orderId, decimal amountUsd)
+    public static Payment Start(
+        Guid orderId,
+        decimal amountUsd,
+        string? idempotencyKey = null)
     {
         if (orderId == Guid.Empty)
             throw new DomainException("Invalid order ID.");
@@ -38,13 +47,29 @@ public sealed class Payment
             throw new DomainException("Invalid payment amount.");
         }
 
-        return new Payment(orderId, amountUsd);
+        if (idempotencyKey is not null)
+        {
+            idempotencyKey = idempotencyKey.Trim();
+
+            if (idempotencyKey.Length == 0 ||
+                idempotencyKey.Length > 128)
+            {
+                throw new DomainException(
+                    "Invalid idempotency key.");
+            }
+        }
+
+        return new Payment(
+            orderId,
+            amountUsd,
+            idempotencyKey);
     }
 
     public void Succeed(string transactionId)
     {
         if (string.IsNullOrWhiteSpace(transactionId))
-            throw new DomainException("Transaction ID is required.");
+            throw new DomainException(
+                "Transaction ID is required.");
 
         transactionId = transactionId.Trim();
 
@@ -68,7 +93,8 @@ public sealed class Payment
     public void Fail(string reason)
     {
         if (string.IsNullOrWhiteSpace(reason))
-            throw new DomainException("Failure reason is required.");
+            throw new DomainException(
+                "Failure reason is required.");
 
         if (Status == PaymentStatus.Failed)
             return;
