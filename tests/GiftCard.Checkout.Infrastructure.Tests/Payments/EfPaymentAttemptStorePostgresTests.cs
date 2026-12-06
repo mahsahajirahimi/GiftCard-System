@@ -439,6 +439,94 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
         Assert.Null(result);
     }
 
+
+    [Fact]
+    public async Task ConcurrentCompletion_ShouldKeepConsistentFinalState()
+    {
+        PaymentAttemptSnapshot reserved;
+
+        await using (var db = CreateContext())
+        {
+            reserved = await new EfPaymentAttemptStore(db)
+                .ReserveAsync(
+                    _order.Id,
+                    _order.CustomerId,
+                    Guid.NewGuid());
+        }
+
+        var ready = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var release = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var readyCount = 0;
+
+        async Task<PaymentAttemptSnapshot> Complete(
+            PaymentGatewayResult result)
+        {
+            await using var db = CreateContext();
+
+            if (Interlocked.Increment(ref readyCount) == 2)
+            {
+                ready.TrySetResult(true);
+            }
+
+            await release.Task;
+
+            return await new EfPaymentAttemptStore(db)
+                .CompleteAsync(
+                    _order.Id,
+                    reserved.PaymentId,
+                    result);
+        }
+
+        var firstTask = Task.Run(() =>
+            Complete(PaymentGatewayResult.Approved("tx-first")));
+
+        var secondTask = Task.Run(() =>
+            Complete(PaymentGatewayResult.Declined("Card declined")));
+
+        await ready.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        release.TrySetResult(true);
+
+        var results = await Task.WhenAll(
+            firstTask,
+            secondTask);
+
+        Assert.Equal(
+            results[0].PaymentStatus,
+            results[1].PaymentStatus);
+
+        Assert.Equal(
+            results[0].OrderStatus,
+            results[1].OrderStatus);
+
+        await using var verificationDb = CreateContext();
+
+        var savedOrder = await verificationDb.Orders
+            .SingleAsync(x => x.Id == _order.Id);
+
+        var savedPayment = await verificationDb.Payments
+            .SingleAsync(x => x.Id == reserved.PaymentId);
+
+        Assert.Equal(
+            savedPayment.Status,
+            results[0].PaymentStatus);
+
+        Assert.Equal(
+            savedOrder.Status,
+            results[0].OrderStatus);
+
+        Assert.True(
+            (savedPayment.Status == PaymentStatus.Succeeded &&
+            savedOrder.Status == OrderStatus.Paid)
+            ||
+            (savedPayment.Status == PaymentStatus.Failed &&
+            savedOrder.Status == OrderStatus.PaymentFailed));
+    }
+
     private CheckoutDbContext CreateContext()
     {
         return new CheckoutDbContext(_options);

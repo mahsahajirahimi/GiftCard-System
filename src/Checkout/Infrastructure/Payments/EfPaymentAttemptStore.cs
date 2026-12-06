@@ -139,6 +139,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
         }
     }
 
+    
     public async Task<PaymentAttemptSnapshot> CompleteAsync(
         Guid orderId,
         Guid paymentId,
@@ -151,24 +152,32 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
             await _db.Database.BeginTransactionAsync(
                 cancellationToken);
 
-        var order = await _db.Orders
-            .SingleOrDefaultAsync(
-                x => x.Id == orderId,
-                cancellationToken);
+        var orders = await _db.Orders
+            .FromSqlInterpolated(
+                $"SELECT * FROM checkout.orders WHERE \"Id\" = {orderId} FOR UPDATE")
+            .ToListAsync(cancellationToken);
 
-        var payment = await _db.Payments
-            .SingleOrDefaultAsync(
-                x => x.Id == paymentId &&
-                     x.OrderId == orderId,
-                cancellationToken);
+        var order = orders.SingleOrDefault();
 
-        if (order is null || payment is null)
+        if (order is null)
+        {
+            throw new KeyNotFoundException(
+                "Order not found.");
+        }
+
+        var payments = await _db.Payments
+            .FromSqlInterpolated(
+                $"SELECT * FROM checkout.payments WHERE \"Id\" = {paymentId} AND \"OrderId\" = {orderId} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        var payment = payments.SingleOrDefault();
+
+        if (payment is null)
         {
             throw new KeyNotFoundException(
                 "Payment attempt not found.");
         }
 
-        // A completed payment must not be processed again.
         if (payment.Status != PaymentStatus.Pending)
         {
             return ToSnapshot(
