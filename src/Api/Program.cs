@@ -185,6 +185,7 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<PlaceOrderUseCase>();
 
+builder.Services.AddScoped<GetCustomerOrderUseCase>();
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
