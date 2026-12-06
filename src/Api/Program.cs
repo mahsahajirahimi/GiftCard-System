@@ -6,6 +6,7 @@ using GiftCard.Api.Security;
 using GiftCard.Checkout.Application.Ordering.Abstractions;
 using GiftCard.Checkout.Application.Ordering.UseCases;
 using GiftCard.Checkout.Application.Payments.Abstractions;
+using GiftCard.Checkout.Application.Payments.UseCases;
 using GiftCard.Checkout.Infrastructure.Catalog;
 using GiftCard.Checkout.Infrastructure.Ordering;
 using GiftCard.Checkout.Infrastructure.Payments;
@@ -16,10 +17,8 @@ using GiftCard.Storefront.Application.Catalog.Contracts;
 using GiftCard.Storefront.Application.Catalog.UseCases;
 using GiftCard.Storefront.Application.Identity.Abstractions;
 using GiftCard.Storefront.Application.Identity.UseCases;
-
 using GiftCard.Storefront.Domain.Identity.Aggregates;
 using GiftCard.Storefront.Domain.Identity.Enums;
-
 using GiftCard.Storefront.Infrastructure.Catalog;
 using GiftCard.Storefront.Infrastructure.Identity;
 using GiftCard.Storefront.Infrastructure.Persistence;
@@ -184,8 +183,19 @@ builder.Services.AddScoped<
     InProcessCatalogProductReader>();
 
 builder.Services.AddScoped<PlaceOrderUseCase>();
-
 builder.Services.AddScoped<GetCustomerOrderUseCase>();
+
+builder.Services.AddScoped<
+    IPaymentGateway,
+    SimulatedPaymentGateway>();
+
+builder.Services.AddScoped<
+    IPaymentAttemptStore,
+    EfPaymentAttemptStore>();
+
+builder.Services.AddScoped<
+    ProcessIdempotentPaymentUseCase>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
