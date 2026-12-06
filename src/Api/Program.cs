@@ -65,28 +65,33 @@ builder.Services.AddDbContext<CheckoutDbContext>(options =>
             CheckoutDbContext.Schema));
 });
 
-var jwtSecret = builder.Configuration["Jwt:SigningKey"];
-
-if (string.IsNullOrWhiteSpace(jwtSecret) ||
-    Encoding.UTF8.GetByteCount(jwtSecret) < 32)
-{
-    throw new InvalidOperationException(
-        "Configure Jwt:SigningKey with at least 32 bytes.");
-}
-
-var signingKey = new SymmetricSecurityKey(
-    Encoding.UTF8.GetBytes(jwtSecret));
-
-var issuer = builder.Configuration["Jwt:Issuer"]
-    ?? "GiftCardSystem";
-
-var audience = builder.Configuration["Jwt:Audience"]
-    ?? "GiftCardApi";
-
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+builder.Services
+    .AddOptions<JwtBearerOptions>(
+        JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IConfiguration>((options, configuration) =>
     {
+        var jwtSecret = configuration["Jwt:SigningKey"];
+
+        if (string.IsNullOrWhiteSpace(jwtSecret) ||
+            Encoding.UTF8.GetByteCount(jwtSecret) < 32)
+        {
+            throw new InvalidOperationException(
+                "Configure Jwt:SigningKey with at least 32 bytes.");
+        }
+
+        var signingKey = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(jwtSecret));
+
+        var issuer = configuration["Jwt:Issuer"]
+            ?? "GiftCardSystem";
+
+        var audience = configuration["Jwt:Audience"]
+            ?? "GiftCardApi";
+
         options.MapInboundClaims = false;
 
         options.TokenValidationParameters =
