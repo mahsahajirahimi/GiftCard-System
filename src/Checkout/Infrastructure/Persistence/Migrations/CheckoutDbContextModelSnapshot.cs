@@ -23,6 +23,44 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("GiftCard.Checkout.Domain.Cart.Aggregates.ShoppingCart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique();
+
+                    b.ToTable("carts", "checkout");
+                });
+
+            modelBuilder.Entity("GiftCard.Checkout.Domain.Cart.Entities.ShoppingCartItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CartId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CartId");
+
+                    b.ToTable("ShoppingCartItems", "checkout");
+                });
+
             modelBuilder.Entity("GiftCard.Checkout.Domain.Ordering.Aggregates.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -138,6 +176,15 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
                     b.ToTable("payments", "checkout");
                 });
 
+            modelBuilder.Entity("GiftCard.Checkout.Domain.Cart.Entities.ShoppingCartItem", b =>
+                {
+                    b.HasOne("GiftCard.Checkout.Domain.Cart.Aggregates.ShoppingCart", null)
+                        .WithMany("Items")
+                        .HasForeignKey("CartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("GiftCard.Checkout.Domain.Ordering.Entities.OrderItem", b =>
                 {
                     b.HasOne("GiftCard.Checkout.Domain.Ordering.Aggregates.Order", null)
@@ -154,6 +201,11 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("GiftCard.Checkout.Domain.Cart.Aggregates.ShoppingCart", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("GiftCard.Checkout.Domain.Ordering.Aggregates.Order", b =>
