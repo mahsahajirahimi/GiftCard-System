@@ -61,6 +61,54 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
                     b.ToTable("ShoppingCartItems", "checkout");
                 });
 
+            modelBuilder.Entity("GiftCard.Checkout.Domain.GiftCards.Aggregates.IssuedGiftCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("DeliveredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("FaceValueUsd")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("IssuedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrderItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UnitNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("OrderItemId", "UnitNumber")
+                        .IsUnique();
+
+                    b.ToTable("issued_gift_cards", "checkout");
+                });
+
             modelBuilder.Entity("GiftCard.Checkout.Domain.Ordering.Aggregates.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -182,6 +230,21 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
                         .WithMany("Items")
                         .HasForeignKey("CartId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GiftCard.Checkout.Domain.GiftCards.Aggregates.IssuedGiftCard", b =>
+                {
+                    b.HasOne("GiftCard.Checkout.Domain.Ordering.Aggregates.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GiftCard.Checkout.Domain.Ordering.Entities.OrderItem", null)
+                        .WithMany()
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

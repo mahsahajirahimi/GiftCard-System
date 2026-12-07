@@ -1,5 +1,6 @@
 using GiftCard.Checkout.Domain.Cart.Aggregates;
 using GiftCard.Checkout.Domain.Cart.Entities;
+using GiftCard.Checkout.Domain.GiftCards.Aggregates;
 using GiftCard.Checkout.Domain.Ordering.Aggregates;
 using GiftCard.Checkout.Domain.Ordering.Entities;
 using GiftCard.Checkout.Domain.Payments.Aggregates;
@@ -28,6 +29,9 @@ public sealed class CheckoutDbContext : DbContext
 
     public DbSet<ShoppingCartItem> ShoppingCartItems =>
         Set<ShoppingCartItem>();
+
+    public DbSet<IssuedGiftCard> IssuedGiftCards =>
+        Set<IssuedGiftCard>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
