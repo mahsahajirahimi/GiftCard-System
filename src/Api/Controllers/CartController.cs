@@ -28,11 +28,17 @@ public sealed record ShoppingCartResponse(
 public sealed class CartController : ControllerBase
 {
     private readonly ShoppingCartManagementUseCase _cart;
+    private readonly CheckoutCartUseCase _checkout;
 
     public CartController(
-        ShoppingCartManagementUseCase cart)
+        ShoppingCartManagementUseCase cart,
+        CheckoutCartUseCase checkout)
     {
-        _cart = cart;
+        _cart = cart
+            ?? throw new ArgumentNullException(nameof(cart));
+
+        _checkout = checkout
+            ?? throw new ArgumentNullException(nameof(checkout));
     }
 
     [HttpGet]
@@ -138,13 +144,59 @@ public sealed class CartController : ControllerBase
         }
     }
 
+    [HttpPost("checkout")]
+    public async Task<ActionResult<OrderDetailsResponse>> Checkout(
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCustomerId(out var customerId))
+            return Unauthorized();
+
+        try
+        {
+            var order = await _checkout.ExecuteAsync(
+                customerId,
+                cancellationToken);
+
+            var items = order.Items
+                .Select(item => new OrderItemResponse(
+                    item.Id,
+                    item.ProductId,
+                    item.ProductName,
+                    item.Quantity,
+                    item.UnitPriceUsd,
+                    item.FaceValueUsd,
+                    item.LineTotalUsd))
+                .ToArray();
+
+            var response = new OrderDetailsResponse(
+                order.Id,
+                order.CustomerId,
+                order.Status.ToString(),
+                order.SubtotalUsd,
+                order.DiscountUsd,
+                order.TotalUsd,
+                items);
+
+            return Created(
+                $"/api/orders/{order.Id}",
+                response);
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(new
+            {
+                Error = ex.Message
+            });
+        }
+    }
+
     private bool TryGetCustomerId(out Guid customerId)
     {
         var subject = User.FindFirst(
             JwtRegisteredClaimNames.Sub)?.Value;
 
-        return Guid.TryParse(subject, out customerId) &&
-               customerId != Guid.Empty;
+        return Guid.TryParse(subject, out customerId)
+            && customerId != Guid.Empty;
     }
 
     private static ShoppingCartResponse ToResponse(

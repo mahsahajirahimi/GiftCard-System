@@ -153,6 +153,10 @@ if (builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddSingleton<
         IShoppingCartRepository,
         InMemoryShoppingCartRepository>();
+
+    builder.Services.AddScoped<
+        ICartCheckoutSession,
+        InMemoryCartCheckoutSession>();
 }
 else
 {
@@ -171,6 +175,10 @@ else
     builder.Services.AddScoped<
         IShoppingCartRepository,
         EfShoppingCartRepository>();
+
+    builder.Services.AddScoped<
+        ICartCheckoutSession,
+        EfCartCheckoutSession>();
 
     builder.Services.AddScoped<
         IPaymentRepository,
@@ -202,6 +210,7 @@ builder.Services.AddScoped<PlaceOrderUseCase>();
 builder.Services.AddScoped<GetCustomerOrderUseCase>();
 
 builder.Services.AddScoped<ShoppingCartManagementUseCase>();
+builder.Services.AddScoped<CheckoutCartUseCase>();
 
 builder.Services.AddSingleton<SimulatedPaymentGateway>();
 
@@ -216,7 +225,6 @@ builder.Services.AddScoped<
     EfPaymentAttemptStore>();
 
 builder.Services.AddScoped<ProcessIdempotentPaymentUseCase>();
-
 builder.Services.AddScoped<ReconcilePendingPaymentUseCase>();
 
 var app = builder.Build();
