@@ -221,6 +221,12 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<IssueGiftCardsUseCase>();
 
+builder.Services.AddScoped<
+    ICustomerGiftCardStore,
+    EfCustomerGiftCardStore>();
+
+builder.Services.AddScoped<CustomerGiftCardsUseCase>();
+
 builder.Services.AddSingleton<SimulatedPaymentGateway>();
 
 builder.Services.AddSingleton<IPaymentGateway>(
