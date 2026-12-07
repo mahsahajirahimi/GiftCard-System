@@ -3,10 +3,13 @@ using System.Threading.RateLimiting;
 
 using GiftCard.Api.Security;
 
+using GiftCard.Checkout.Application.Cart.Abstractions;
+using GiftCard.Checkout.Application.Cart.UseCases;
 using GiftCard.Checkout.Application.Ordering.Abstractions;
 using GiftCard.Checkout.Application.Ordering.UseCases;
 using GiftCard.Checkout.Application.Payments.Abstractions;
 using GiftCard.Checkout.Application.Payments.UseCases;
+using GiftCard.Checkout.Infrastructure.Cart;
 using GiftCard.Checkout.Infrastructure.Catalog;
 using GiftCard.Checkout.Infrastructure.Ordering;
 using GiftCard.Checkout.Infrastructure.Payments;
@@ -146,6 +149,10 @@ if (builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddSingleton<
         IOrderRepository,
         InMemoryOrderRepository>();
+
+    builder.Services.AddSingleton<
+        IShoppingCartRepository,
+        InMemoryShoppingCartRepository>();
 }
 else
 {
@@ -160,6 +167,10 @@ else
     builder.Services.AddScoped<
         IOrderRepository,
         EfOrderRepository>();
+
+    builder.Services.AddScoped<
+        IShoppingCartRepository,
+        EfShoppingCartRepository>();
 
     builder.Services.AddScoped<
         IPaymentRepository,
@@ -190,6 +201,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<PlaceOrderUseCase>();
 builder.Services.AddScoped<GetCustomerOrderUseCase>();
 
+builder.Services.AddScoped<ShoppingCartManagementUseCase>();
 
 builder.Services.AddSingleton<SimulatedPaymentGateway>();
 
@@ -199,19 +211,13 @@ builder.Services.AddSingleton<IPaymentGateway>(
 builder.Services.AddSingleton<IPaymentGatewayResultReader>(
     sp => sp.GetRequiredService<SimulatedPaymentGateway>());
 
-builder.Services.AddScoped<IPaymentAttemptStore, EfPaymentAttemptStore>();
-
-builder.Services.AddScoped<ProcessIdempotentPaymentUseCase>();
-
-builder.Services.AddScoped<ReconcilePendingPaymentUseCase>();
-
-
 builder.Services.AddScoped<
     IPaymentAttemptStore,
     EfPaymentAttemptStore>();
 
-builder.Services.AddScoped<
-    ProcessIdempotentPaymentUseCase>();
+builder.Services.AddScoped<ProcessIdempotentPaymentUseCase>();
+
+builder.Services.AddScoped<ReconcilePendingPaymentUseCase>();
 
 var app = builder.Build();
 
