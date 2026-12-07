@@ -5,12 +5,15 @@ using GiftCard.Api.Security;
 
 using GiftCard.Checkout.Application.Cart.Abstractions;
 using GiftCard.Checkout.Application.Cart.UseCases;
+using GiftCard.Checkout.Application.GiftCards.Abstractions;
+using GiftCard.Checkout.Application.GiftCards.UseCases;
 using GiftCard.Checkout.Application.Ordering.Abstractions;
 using GiftCard.Checkout.Application.Ordering.UseCases;
 using GiftCard.Checkout.Application.Payments.Abstractions;
 using GiftCard.Checkout.Application.Payments.UseCases;
 using GiftCard.Checkout.Infrastructure.Cart;
 using GiftCard.Checkout.Infrastructure.Catalog;
+using GiftCard.Checkout.Infrastructure.GiftCards;
 using GiftCard.Checkout.Infrastructure.Ordering;
 using GiftCard.Checkout.Infrastructure.Payments;
 using GiftCard.Checkout.Infrastructure.Persistence;
@@ -211,6 +214,12 @@ builder.Services.AddScoped<GetCustomerOrderUseCase>();
 
 builder.Services.AddScoped<ShoppingCartManagementUseCase>();
 builder.Services.AddScoped<CheckoutCartUseCase>();
+
+builder.Services.AddScoped<
+    IGiftCardIssuanceRepository,
+    EfGiftCardIssuanceRepository>();
+
+builder.Services.AddScoped<IssueGiftCardsUseCase>();
 
 builder.Services.AddSingleton<SimulatedPaymentGateway>();
 

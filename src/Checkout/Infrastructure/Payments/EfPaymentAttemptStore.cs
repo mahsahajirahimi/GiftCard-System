@@ -1,8 +1,10 @@
+using GiftCard.Checkout.Application.GiftCards.Abstractions;
 using GiftCard.Checkout.Application.Payments.Abstractions;
 using GiftCard.Checkout.Application.Payments.Models;
 using GiftCard.Checkout.Domain.Ordering.Enums;
 using GiftCard.Checkout.Domain.Payments.Aggregates;
 using GiftCard.Checkout.Domain.Payments.Enums;
+using GiftCard.Checkout.Infrastructure.GiftCards;
 using GiftCard.Checkout.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -12,10 +14,22 @@ namespace GiftCard.Checkout.Infrastructure.Payments;
 public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 {
     private readonly CheckoutDbContext _db;
+    private readonly IGiftCardIssuanceRepository _giftCards;
 
     public EfPaymentAttemptStore(CheckoutDbContext db)
+        : this(db, new EfGiftCardIssuanceRepository(db))
     {
-        _db = db ?? throw new ArgumentNullException(nameof(db));
+    }
+
+    public EfPaymentAttemptStore(
+        CheckoutDbContext db,
+        IGiftCardIssuanceRepository giftCards)
+    {
+        _db = db
+            ?? throw new ArgumentNullException(nameof(db));
+
+        _giftCards = giftCards
+            ?? throw new ArgumentNullException(nameof(giftCards));
     }
 
     public async Task<PaymentAttemptSnapshot> ReserveAsync(
@@ -27,7 +41,8 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
         if (orderId == Guid.Empty ||
             customerId == Guid.Empty)
         {
-            throw new KeyNotFoundException("Order not found.");
+            throw new KeyNotFoundException(
+                "Order not found.");
         }
 
         if (idempotencyKey == Guid.Empty)
@@ -47,9 +62,11 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                 cancellationToken);
 
         if (order is null)
-            throw new KeyNotFoundException("Order not found.");
+        {
+            throw new KeyNotFoundException(
+                "Order not found.");
+        }
 
-        // Check whether this exact request was already registered.
         var existingPayment = await _db.Payments
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -72,7 +89,6 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                 "Order is not eligible for payment.");
         }
 
-        // Do not allow another payment while one is pending.
         var hasPendingPayment = await _db.Payments
             .AnyAsync(
                 x => x.OrderId == orderId &&
@@ -96,7 +112,8 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         try
         {
-            await _db.SaveChangesAsync(cancellationToken);
+            await _db.SaveChangesAsync(
+                cancellationToken);
 
             return ToSnapshot(
                 payment,
@@ -109,8 +126,8 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                 SqlState: PostgresErrorCodes.UniqueViolation
             })
         {
-            // Another request may have reserved a payment first.
-            _db.Entry(payment).State = EntityState.Detached;
+            _db.Entry(payment).State =
+                EntityState.Detached;
 
             var savedPayment = await _db.Payments
                 .AsNoTracking()
@@ -139,7 +156,6 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
         }
     }
 
-    
     public async Task<PaymentAttemptSnapshot> CompleteAsync(
         Guid orderId,
         Guid paymentId,
@@ -180,6 +196,18 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         if (payment.Status != PaymentStatus.Pending)
         {
+            if (payment.Status == PaymentStatus.Succeeded &&
+                order.Status == OrderStatus.Paid)
+            {
+                await _giftCards.IssueAsync(
+                    order.Id,
+                    DateTimeOffset.UtcNow,
+                    cancellationToken);
+            }
+
+            await transaction.CommitAsync(
+                cancellationToken);
+
             return ToSnapshot(
                 payment,
                 order.Status,
@@ -199,18 +227,32 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         if (gatewayResult.IsSuccessful)
         {
-            payment.Succeed(gatewayResult.TransactionId!);
+            payment.Succeed(
+                gatewayResult.TransactionId!);
+
             order.MarkPaid();
         }
         else
         {
-            payment.Fail(gatewayResult.FailureReason!);
+            payment.Fail(
+                gatewayResult.FailureReason!);
+
             order.MarkPaymentFailed();
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(
+            cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken);
+        if (gatewayResult.IsSuccessful)
+        {
+            await _giftCards.IssueAsync(
+                order.Id,
+                DateTimeOffset.UtcNow,
+                cancellationToken);
+        }
+
+        await transaction.CommitAsync(
+            cancellationToken);
 
         return ToSnapshot(
             payment,
@@ -232,7 +274,9 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                 cancellationToken);
 
         if (order is null)
+        {
             return null;
+        }
 
         var payment = await _db.Payments
             .AsNoTracking()
@@ -243,7 +287,10 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         return payment is null
             ? null
-            : ToSnapshot(payment, order.Status, false);
+            : ToSnapshot(
+                payment,
+                order.Status,
+                false);
     }
 
     private static PaymentAttemptSnapshot ToSnapshot(

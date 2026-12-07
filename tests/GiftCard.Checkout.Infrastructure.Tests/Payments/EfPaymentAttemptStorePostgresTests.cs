@@ -76,13 +76,23 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
 
         await using var db = CreateContext();
 
+        await db.IssuedGiftCards
+            .Where(x => x.OrderId == _order.Id)
+            .ExecuteDeleteAsync();
+
         await db.Payments
             .Where(x => x.OrderId == _order.Id)
             .ExecuteDeleteAsync();
 
-        await db.Orders
-            .Where(x => x.Id == _order.Id)
-            .ExecuteDeleteAsync();
+        var order = await db.Orders
+            .Include(x => x.Items)
+            .SingleOrDefaultAsync(x => x.Id == _order.Id);
+
+        if (order is not null)
+        {
+            db.Orders.Remove(order);
+            await db.SaveChangesAsync();
+        }
     }
 
     [Fact]
@@ -439,7 +449,6 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
         Assert.Null(result);
     }
 
-
     [Fact]
     public async Task ConcurrentCompletion_ShouldKeepConsistentFinalState()
     {
@@ -521,10 +530,10 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
 
         Assert.True(
             (savedPayment.Status == PaymentStatus.Succeeded &&
-            savedOrder.Status == OrderStatus.Paid)
+             savedOrder.Status == OrderStatus.Paid)
             ||
             (savedPayment.Status == PaymentStatus.Failed &&
-            savedOrder.Status == OrderStatus.PaymentFailed));
+             savedOrder.Status == OrderStatus.PaymentFailed));
     }
 
     private CheckoutDbContext CreateContext()
