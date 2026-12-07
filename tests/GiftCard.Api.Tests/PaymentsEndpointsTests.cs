@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
@@ -316,6 +317,420 @@ public sealed class PaymentsEndpointsTests
         Assert.Equal(1, factory.Gateway.CallCount);
     }
 
+    [Fact]
+    public async Task ReconcilePendingPayment_ShouldCompleteWithoutAnotherCharge()
+    {
+        using var factory = new PaymentApiFactory();
+        using var client = factory.CreateClient();
+
+        var customerId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+        var key = Guid.NewGuid().ToString();
+
+        factory.Store.SeedOrder(orderId, customerId);
+        factory.Gateway.ThrowTimeout = true;
+
+        var token = CreateToken(customerId, "Customer");
+
+        using var firstResponse = await PostPayment(
+            client,
+            orderId,
+            token,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.ServiceUnavailable,
+            firstResponse.StatusCode);
+
+        using var repeatedResponse = await PostPayment(
+            client,
+            orderId,
+            token,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.Accepted,
+            repeatedResponse.StatusCode);
+
+        var pending = await repeatedResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(pending);
+        Assert.Equal("Pending", pending.PaymentStatus);
+
+        var paymentId = pending.PaymentId;
+
+        using var pendingResponse = await PostReconcile(
+            client,
+            orderId,
+            paymentId,
+            token);
+
+        Assert.Equal(
+            HttpStatusCode.Accepted,
+            pendingResponse.StatusCode);
+
+        var stillPending = await pendingResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(stillPending);
+        Assert.Equal("Pending", stillPending.PaymentStatus);
+
+        factory.Gateway.SetResult(
+            paymentId,
+            PaymentGatewayResult.Approved("tx-recovered"));
+
+        using var completeResponse = await PostReconcile(
+            client,
+            orderId,
+            paymentId,
+            token);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            completeResponse.StatusCode);
+
+        var completed = await completeResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(completed);
+        Assert.Equal(paymentId, completed.PaymentId);
+        Assert.Equal("Succeeded", completed.PaymentStatus);
+        Assert.Equal("Paid", completed.OrderStatus);
+        Assert.Equal(
+            "tx-recovered",
+            completed.GatewayTransactionId);
+
+        Assert.Equal(1, factory.Gateway.CallCount);
+        Assert.Equal(2, factory.Gateway.LookupCount);
+
+        using var getRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/orders/{orderId}/payments/{paymentId}");
+
+        getRequest.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        using var getResponse = await client.SendAsync(getRequest);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            getResponse.StatusCode);
+
+        var saved = await getResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(saved);
+        Assert.Equal("Succeeded", saved.PaymentStatus);
+        Assert.Equal("Paid", saved.OrderStatus);
+    }
+
+    [Fact]
+    public async Task ReconcileDeclinedPayment_ShouldMarkOrderFailed()
+    {
+        using var factory = new PaymentApiFactory();
+        using var client = factory.CreateClient();
+
+        var customerId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+        var key = Guid.NewGuid().ToString();
+
+        factory.Store.SeedOrder(orderId, customerId);
+        factory.Gateway.ThrowTimeout = true;
+
+        var token = CreateToken(customerId, "Customer");
+
+        using var firstResponse = await PostPayment(
+            client,
+            orderId,
+            token,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.ServiceUnavailable,
+            firstResponse.StatusCode);
+
+        using var repeatedResponse = await PostPayment(
+            client,
+            orderId,
+            token,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.Accepted,
+            repeatedResponse.StatusCode);
+
+        var pending = await repeatedResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(pending);
+
+        factory.Gateway.SetResult(
+            pending.PaymentId,
+            PaymentGatewayResult.Declined("Insufficient funds"));
+
+        using var reconcileResponse = await PostReconcile(
+            client,
+            orderId,
+            pending.PaymentId,
+            token);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            reconcileResponse.StatusCode);
+
+        var completed = await reconcileResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(completed);
+        Assert.Equal("Failed", completed.PaymentStatus);
+        Assert.Equal("PaymentFailed", completed.OrderStatus);
+        Assert.Equal("Insufficient funds", completed.FailureReason);
+        Assert.Null(completed.GatewayTransactionId);
+
+        Assert.Equal(1, factory.Gateway.CallCount);
+    }
+
+    [Fact]
+    public async Task ReconcileAlreadyCompletedPayment_ReturnsExistingResult()
+    {
+        using var factory = new PaymentApiFactory();
+        using var client = factory.CreateClient();
+
+        var customerId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+
+        factory.Store.SeedOrder(orderId, customerId);
+
+        var token = CreateToken(customerId, "Customer");
+
+        using var createResponse = await PostPayment(
+            client,
+            orderId,
+            token,
+            Guid.NewGuid().ToString());
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            createResponse.StatusCode);
+
+        var original = await createResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(original);
+        Assert.Equal("Succeeded", original.PaymentStatus);
+
+        using var reconcileResponse = await PostReconcile(
+            client,
+            orderId,
+            original.PaymentId,
+            token);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            reconcileResponse.StatusCode);
+
+        var reconciled = await reconcileResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(reconciled);
+        Assert.Equal(original.PaymentId, reconciled.PaymentId);
+        Assert.Equal("Succeeded", reconciled.PaymentStatus);
+        Assert.Equal("Paid", reconciled.OrderStatus);
+        Assert.Equal(
+            original.GatewayTransactionId,
+            reconciled.GatewayTransactionId);
+
+        Assert.Equal(1, factory.Gateway.CallCount);
+        Assert.Equal(0, factory.Gateway.LookupCount);
+    }
+
+    [Fact]
+    public async Task OtherCustomer_CannotReconcilePayment()
+    {
+        using var factory = new PaymentApiFactory();
+        using var client = factory.CreateClient();
+
+        var ownerId = Guid.NewGuid();
+        var otherCustomerId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+        var key = Guid.NewGuid().ToString();
+
+        factory.Store.SeedOrder(orderId, ownerId);
+        factory.Gateway.ThrowTimeout = true;
+
+        var ownerToken = CreateToken(ownerId, "Customer");
+
+        using var firstResponse = await PostPayment(
+            client,
+            orderId,
+            ownerToken,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.ServiceUnavailable,
+            firstResponse.StatusCode);
+
+        using var repeatedResponse = await PostPayment(
+            client,
+            orderId,
+            ownerToken,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.Accepted,
+            repeatedResponse.StatusCode);
+
+        var pending = await repeatedResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(pending);
+
+        factory.Gateway.SetResult(
+            pending.PaymentId,
+            PaymentGatewayResult.Approved("tx-owner"));
+
+        var otherToken = CreateToken(
+            otherCustomerId,
+            "Customer");
+
+        using var unauthorizedResponse = await PostReconcile(
+            client,
+            orderId,
+            pending.PaymentId,
+            otherToken);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            unauthorizedResponse.StatusCode);
+
+        Assert.Equal(0, factory.Gateway.LookupCount);
+
+        using var ownerResponse = await PostReconcile(
+            client,
+            orderId,
+            pending.PaymentId,
+            ownerToken);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            ownerResponse.StatusCode);
+
+        var completed = await ownerResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(completed);
+        Assert.Equal("Succeeded", completed.PaymentStatus);
+        Assert.Equal(1, factory.Gateway.CallCount);
+    }
+
+    [Fact]
+    public async Task ReconcileWithoutToken_ReturnsUnauthorized()
+    {
+        using var factory = new PaymentApiFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await PostReconcile(
+            client,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            null);
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReconcileUnknownPayment_ReturnsNotFound()
+    {
+        using var factory = new PaymentApiFactory();
+        using var client = factory.CreateClient();
+
+        var customerId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+
+        factory.Store.SeedOrder(orderId, customerId);
+
+        var token = CreateToken(customerId, "Customer");
+
+        using var response = await PostReconcile(
+            client,
+            orderId,
+            Guid.NewGuid(),
+            token);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            response.StatusCode);
+
+        Assert.Equal(0, factory.Gateway.LookupCount);
+    }
+
+    [Fact]
+    public async Task ReconcileGatewayTimeout_ReturnsServiceUnavailable()
+    {
+        using var factory = new PaymentApiFactory();
+        using var client = factory.CreateClient();
+
+        var customerId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+        var key = Guid.NewGuid().ToString();
+
+        factory.Store.SeedOrder(orderId, customerId);
+        factory.Gateway.ThrowTimeout = true;
+
+        var token = CreateToken(customerId, "Customer");
+
+        using var firstResponse = await PostPayment(
+            client,
+            orderId,
+            token,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.ServiceUnavailable,
+            firstResponse.StatusCode);
+
+        using var repeatedResponse = await PostPayment(
+            client,
+            orderId,
+            token,
+            key);
+
+        Assert.Equal(
+            HttpStatusCode.Accepted,
+            repeatedResponse.StatusCode);
+
+        var pending = await repeatedResponse.Content
+            .ReadFromJsonAsync<PaymentResponse>();
+
+        Assert.NotNull(pending);
+
+        factory.Gateway.ThrowLookupTimeout = true;
+
+        using var reconcileResponse = await PostReconcile(
+            client,
+            orderId,
+            pending.PaymentId,
+            token);
+
+        Assert.Equal(
+            HttpStatusCode.ServiceUnavailable,
+            reconcileResponse.StatusCode);
+
+        Assert.Equal(1, factory.Gateway.CallCount);
+        Assert.Equal(1, factory.Gateway.LookupCount);
+
+        var saved = await factory.Store.GetAsync(
+            orderId,
+            customerId,
+            pending.PaymentId);
+
+        Assert.NotNull(saved);
+        Assert.Equal(PaymentStatus.Pending, saved.PaymentStatus);
+    }
+
     private static async Task<HttpResponseMessage> PostPayment(
         HttpClient client,
         Guid orderId,
@@ -337,6 +752,25 @@ public sealed class PaymentsEndpointsTests
             request.Headers.TryAddWithoutValidation(
                 "Idempotency-Key",
                 key);
+        }
+
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> PostReconcile(
+        HttpClient client,
+        Guid orderId,
+        Guid paymentId,
+        string? token)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"/api/orders/{orderId}/payments/{paymentId}/reconcile");
+
+        if (token is not null)
+        {
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", token);
         }
 
         return await client.SendAsync(request);
@@ -375,6 +809,7 @@ public sealed class PaymentsEndpointsTests
         : WebApplicationFactory<Program>
     {
         public FakePaymentStore Store { get; } = new();
+
         public FakeGateway Gateway { get; } = new();
 
         protected override void ConfigureWebHost(
@@ -398,25 +833,42 @@ public sealed class PaymentsEndpointsTests
             {
                 services.RemoveAll<IPaymentAttemptStore>();
                 services.RemoveAll<IPaymentGateway>();
+                services.RemoveAll<IPaymentGatewayResultReader>();
 
                 services.AddSingleton<IPaymentAttemptStore>(Store);
                 services.AddSingleton<IPaymentGateway>(Gateway);
+                services.AddSingleton<IPaymentGatewayResultReader>(Gateway);
             });
         }
     }
 
-    private sealed class FakeGateway : IPaymentGateway
+    private sealed class FakeGateway :
+        IPaymentGateway,
+        IPaymentGatewayResultReader
     {
+        private readonly ConcurrentDictionary<
+            Guid,
+            PaymentGatewayResult> _results = new();
+
         private int _callCount;
+        private int _lookupCount;
 
         public bool ThrowTimeout { get; set; }
 
-        public int CallCount => Volatile.Read(ref _callCount);
+        public bool ThrowLookupTimeout { get; set; }
+
+        public int CallCount =>
+            Volatile.Read(ref _callCount);
+
+        public int LookupCount =>
+            Volatile.Read(ref _lookupCount);
 
         public Task<PaymentGatewayResult> ChargeAsync(
             PaymentGatewayRequest request,
             CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             Interlocked.Increment(ref _callCount);
 
             if (ThrowTimeout)
@@ -425,8 +877,38 @@ public sealed class PaymentsEndpointsTests
                     "Gateway timed out.");
             }
 
-            return Task.FromResult(
-                PaymentGatewayResult.Approved("tx-api-test"));
+            var result = _results.GetOrAdd(
+                request.PaymentId,
+                id => PaymentGatewayResult.Approved(
+                    $"tx-{id:N}"));
+
+            return Task.FromResult(result);
+        }
+
+        public Task<PaymentGatewayResult?> GetResultAsync(
+            Guid paymentId,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            Interlocked.Increment(ref _lookupCount);
+
+            if (ThrowLookupTimeout)
+            {
+                throw new TimeoutException(
+                    "Gateway lookup timed out.");
+            }
+
+            _results.TryGetValue(paymentId, out var result);
+
+            return Task.FromResult(result);
+        }
+
+        public void SetResult(
+            Guid paymentId,
+            PaymentGatewayResult result)
+        {
+            _results[paymentId] = result;
         }
     }
 
@@ -449,7 +931,9 @@ public sealed class PaymentsEndpointsTests
             Guid,
             (Guid OrderId, Guid Key)> _paymentIndex = new();
 
-        public void SeedOrder(Guid orderId, Guid customerId)
+        public void SeedOrder(
+            Guid orderId,
+            Guid customerId)
         {
             lock (_sync)
             {
@@ -468,7 +952,9 @@ public sealed class PaymentsEndpointsTests
         {
             lock (_sync)
             {
-                if (!_orders.TryGetValue(orderId, out var order) ||
+                if (!_orders.TryGetValue(
+                        orderId,
+                        out var order) ||
                     order.CustomerId != customerId)
                 {
                     throw new KeyNotFoundException(
@@ -477,7 +963,9 @@ public sealed class PaymentsEndpointsTests
 
                 var key = (orderId, idempotencyKey);
 
-                if (_attempts.TryGetValue(key, out var existing))
+                if (_attempts.TryGetValue(
+                    key,
+                    out var existing))
                 {
                     return Task.FromResult(
                         existing with
@@ -528,8 +1016,8 @@ public sealed class PaymentsEndpointsTests
             lock (_sync)
             {
                 if (!_paymentIndex.TryGetValue(
-                    paymentId,
-                    out var key) ||
+                        paymentId,
+                        out var key) ||
                     key.OrderId != orderId)
                 {
                     throw new KeyNotFoundException(
@@ -542,7 +1030,10 @@ public sealed class PaymentsEndpointsTests
                 if (payment.PaymentStatus != PaymentStatus.Pending)
                 {
                     return Task.FromResult(
-                        payment with { IsNewAttempt = false });
+                        payment with
+                        {
+                            IsNewAttempt = false
+                        });
                 }
 
                 var paymentStatus = gatewayResult.IsSuccessful
@@ -583,7 +1074,9 @@ public sealed class PaymentsEndpointsTests
         {
             lock (_sync)
             {
-                if (!_orders.TryGetValue(orderId, out var order) ||
+                if (!_orders.TryGetValue(
+                        orderId,
+                        out var order) ||
                     order.CustomerId != customerId)
                 {
                     return Task.FromResult<PaymentAttemptSnapshot?>(
@@ -591,8 +1084,8 @@ public sealed class PaymentsEndpointsTests
                 }
 
                 if (!_paymentIndex.TryGetValue(
-                    paymentId,
-                    out var key) ||
+                        paymentId,
+                        out var key) ||
                     key.OrderId != orderId)
                 {
                     return Task.FromResult<PaymentAttemptSnapshot?>(

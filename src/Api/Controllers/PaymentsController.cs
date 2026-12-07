@@ -25,17 +25,17 @@ public sealed record PaymentResponse(
 public sealed class PaymentsController : ControllerBase
 {
     private readonly ProcessIdempotentPaymentUseCase _processPayment;
+    private readonly ReconcilePendingPaymentUseCase _reconcilePayment;
     private readonly IPaymentAttemptStore _paymentStore;
 
     public PaymentsController(
         ProcessIdempotentPaymentUseCase processPayment,
+        ReconcilePendingPaymentUseCase reconcilePayment,
         IPaymentAttemptStore paymentStore)
     {
-        _processPayment = processPayment
-            ?? throw new ArgumentNullException(nameof(processPayment));
-
-        _paymentStore = paymentStore
-            ?? throw new ArgumentNullException(nameof(paymentStore));
+        _processPayment = processPayment;
+        _reconcilePayment = reconcilePayment;
+        _paymentStore = paymentStore;
     }
 
     [HttpPost]
@@ -70,11 +70,7 @@ public sealed class PaymentsController : ControllerBase
             {
                 return AcceptedAtAction(
                     nameof(GetById),
-                    new
-                    {
-                        orderId,
-                        paymentId = payment.PaymentId
-                    },
+                    new { orderId, paymentId = payment.PaymentId },
                     response);
             }
 
@@ -82,52 +78,38 @@ public sealed class PaymentsController : ControllerBase
         }
         catch (KeyNotFoundException)
         {
-            return NotFound(new
-            {
-                Error = "Order not found."
-            });
+            return NotFound(new { Error = "Order not found." });
         }
         catch (PaymentAttemptConflictException ex)
         {
-            return Conflict(new
-            {
-                Error = ex.Message
-            });
+            return Conflict(new { Error = ex.Message });
         }
-        catch (InvalidOperationException ex)
-            when (ex.Message is
-                "Another payment attempt is still pending."
-                or "Another payment attempt already exists."
-                or "Order is not eligible for payment.")
+        catch (InvalidOperationException ex) when (
+            ex.Message is
+                "Another payment attempt is still pending." or
+                "Another payment attempt already exists." or
+                "Order is not eligible for payment.")
         {
-            return Conflict(new
-            {
-                Error = ex.Message
-            });
+            return Conflict(new { Error = ex.Message });
         }
         catch (DomainException ex)
         {
-            return Conflict(new
-            {
-                Error = ex.Message
-            });
+            return Conflict(new { Error = ex.Message });
         }
-        catch (InvalidOperationException ex)
-            when (ex.Message.StartsWith(
+        catch (InvalidOperationException ex) when (
+            ex.Message.StartsWith(
                 "Payment gateway outcome is unknown.",
-                StringComparison.Ordinal)
-                || ex.Message.StartsWith(
-                    "Payment gateway returned no result.",
-                    StringComparison.Ordinal))
+                StringComparison.Ordinal) ||
+            ex.Message.StartsWith(
+                "Payment gateway returned no result.",
+                StringComparison.Ordinal))
         {
             return StatusCode(
                 StatusCodes.Status503ServiceUnavailable,
                 new
                 {
                     Error = "Payment outcome is unknown.",
-                    Message =
-                        "Retry with the same Idempotency-Key. " +
-                        "Do not start another payment attempt."
+                    Message = "Retry with the same Idempotency-Key."
                 });
         }
     }
@@ -148,14 +130,60 @@ public sealed class PaymentsController : ControllerBase
             cancellationToken);
 
         if (payment is null)
-        {
-            return NotFound(new
-            {
-                Error = "Payment not found."
-            });
-        }
+            return NotFound(new { Error = "Payment not found." });
 
         return Ok(ToResponse(payment));
+    }
+
+    [HttpPost("{paymentId:guid}/reconcile")]
+    public async Task<ActionResult<PaymentResponse>> Reconcile(
+        Guid orderId,
+        Guid paymentId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCustomerId(out var customerId))
+            return Unauthorized();
+
+        try
+        {
+            var payment = await _reconcilePayment.ExecuteAsync(
+                orderId,
+                customerId,
+                paymentId,
+                cancellationToken);
+
+            if (payment is null)
+            {
+                return NotFound(new
+                {
+                    Error = "Payment not found."
+                });
+            }
+
+            var response = ToResponse(payment);
+
+            if (payment.PaymentStatus == PaymentStatus.Pending)
+            {
+                return AcceptedAtAction(
+                    nameof(GetById),
+                    new { orderId, paymentId },
+                    response);
+            }
+
+            return Ok(response);
+        }
+        catch (TimeoutException)
+        {
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new { Error = "Gateway result is temporarily unavailable." });
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new { Error = "Gateway result is temporarily unavailable." });
+        }
     }
 
     private bool TryGetCustomerId(out Guid customerId)
@@ -163,8 +191,8 @@ public sealed class PaymentsController : ControllerBase
         var subject = User.FindFirst(
             JwtRegisteredClaimNames.Sub)?.Value;
 
-        return Guid.TryParse(subject, out customerId)
-            && customerId != Guid.Empty;
+        return Guid.TryParse(subject, out customerId) &&
+               customerId != Guid.Empty;
     }
 
     private static PaymentResponse ToResponse(

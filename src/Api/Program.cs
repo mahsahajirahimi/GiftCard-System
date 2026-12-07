@@ -190,9 +190,21 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<PlaceOrderUseCase>();
 builder.Services.AddScoped<GetCustomerOrderUseCase>();
 
-builder.Services.AddScoped<
-    IPaymentGateway,
-    SimulatedPaymentGateway>();
+
+builder.Services.AddSingleton<SimulatedPaymentGateway>();
+
+builder.Services.AddSingleton<IPaymentGateway>(
+    sp => sp.GetRequiredService<SimulatedPaymentGateway>());
+
+builder.Services.AddSingleton<IPaymentGatewayResultReader>(
+    sp => sp.GetRequiredService<SimulatedPaymentGateway>());
+
+builder.Services.AddScoped<IPaymentAttemptStore, EfPaymentAttemptStore>();
+
+builder.Services.AddScoped<ProcessIdempotentPaymentUseCase>();
+
+builder.Services.AddScoped<ReconcilePendingPaymentUseCase>();
+
 
 builder.Services.AddScoped<
     IPaymentAttemptStore,
