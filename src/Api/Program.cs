@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 
+using GiftCard.Api.BackgroundJobs;
 using GiftCard.Api.Security;
 
 using GiftCard.Checkout.Application.Cart.Abstractions;
@@ -264,6 +265,13 @@ builder.Services.AddScoped<ReconcilePendingPaymentUseCase>();
 builder.Services.AddScoped<
     ILoyaltyAccountRepository,
     EfLoyaltyAccountRepository>();
+
+builder.Services.AddScoped<RewardEarningOutboxProcessor>();
+
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<RewardEarningOutboxWorker>();
+}
 
 var app = builder.Build();
 
