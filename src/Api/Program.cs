@@ -279,6 +279,10 @@ builder.Services.AddScoped<
     ILoyaltyRedemptionService,
     EfLoyaltyRedemptionService>();
 
+builder.Services.AddScoped<
+    ILoyaltyReadService,
+    EfLoyaltyReadService>();
+
 builder.Services.AddScoped(sp =>
     new LoyaltyOrderCreationService(
         sp.GetRequiredService<IConfiguration>()
