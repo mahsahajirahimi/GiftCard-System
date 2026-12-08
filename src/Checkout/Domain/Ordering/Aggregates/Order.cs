@@ -10,14 +10,16 @@ public sealed class Order
 
     public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }
-    public IReadOnlyList<OrderItem> Items => _items.AsReadOnly();
-
+    public IReadOnlyList<OrderItem> Items =>
+        _items.AsReadOnly();
     public OrderStatus Status { get; private set; }
 
     public decimal SubtotalUsd { get; private set; }
     public decimal DiscountUsd { get; private set; }
     public decimal TotalUsd { get; private set; }
 
+    public int LoyaltyPointsUsed { get; private set; }
+    public decimal LoyaltyDiscountUsd { get; private set; }
     private Order()
     {
     }
@@ -35,6 +37,8 @@ public sealed class Order
         DiscountUsd = discountUsd;
         TotalUsd = SubtotalUsd - DiscountUsd;
 
+        LoyaltyPointsUsed = 0;
+        LoyaltyDiscountUsd = 0m;
         Status = OrderStatus.PendingPayment;
     }
 
@@ -44,23 +48,29 @@ public sealed class Order
         decimal discountUsd = 0m)
     {
         if (customerId == Guid.Empty)
-            throw new DomainException("Invalid customer ID.");
+        {
+            throw new DomainException(
+                "Invalid customer ID.");
+        }
 
         ArgumentNullException.ThrowIfNull(items);
 
         var snapshot = items.ToList();
 
         if (snapshot.Count == 0)
+        {
             throw new DomainException(
                 "An order must contain at least one item.");
+        }
 
-        decimal subtotal = snapshot.Sum(x => x.LineTotalUsd);
+        var subtotal = snapshot.Sum(x => x.LineTotalUsd);
 
         if (discountUsd < 0 ||
             decimal.Round(discountUsd, 2) != discountUsd ||
             discountUsd > subtotal)
         {
-            throw new DomainException("Invalid discount.");
+            throw new DomainException(
+                "Invalid discount.");
         }
 
         return new Order(
@@ -69,10 +79,56 @@ public sealed class Order
             discountUsd);
     }
 
+    public void ApplyLoyaltyDiscount(
+        int points,
+        decimal discountUsd)
+    {
+        EnsureStatus(OrderStatus.PendingPayment);
+
+        if (LoyaltyPointsUsed > 0)
+        {
+            if (LoyaltyPointsUsed == points &&
+                LoyaltyDiscountUsd == discountUsd)
+            {
+                return;
+            }
+
+            throw new DomainException(
+                "A different loyalty discount is already applied.");
+        }
+
+        if (points <= 0)
+        {
+            throw new DomainException(
+                "Loyalty points must be positive.");
+        }
+
+        if (discountUsd <= 0 ||
+            decimal.Round(discountUsd, 2) != discountUsd)
+        {
+            throw new DomainException(
+                "Invalid loyalty discount.");
+        }
+
+        if (discountUsd >= TotalUsd)
+        {
+            throw new DomainException(
+                "Loyalty discount must leave a positive payment amount.");
+        }
+
+        LoyaltyPointsUsed = points;
+        LoyaltyDiscountUsd = discountUsd;
+
+        DiscountUsd += discountUsd;
+        TotalUsd -= discountUsd;
+    }
+
     public void MarkPaid()
     {
         if (Status == OrderStatus.Paid)
+        {
             return;
+        }
 
         EnsureStatus(OrderStatus.PendingPayment);
 
@@ -82,7 +138,9 @@ public sealed class Order
     public void MarkPaymentFailed()
     {
         if (Status == OrderStatus.PaymentFailed)
+        {
             return;
+        }
 
         EnsureStatus(OrderStatus.PendingPayment);
 
@@ -99,7 +157,9 @@ public sealed class Order
     public void Fulfill()
     {
         if (Status == OrderStatus.Fulfilled)
+        {
             return;
+        }
 
         EnsureStatus(OrderStatus.Paid);
 

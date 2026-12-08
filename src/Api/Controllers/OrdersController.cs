@@ -31,7 +31,9 @@ public sealed record OrderDetailsResponse(
     decimal SubtotalUsd,
     decimal DiscountUsd,
     decimal TotalUsd,
-    IReadOnlyList<OrderItemResponse> Items);
+    IReadOnlyList<OrderItemResponse> Items,
+    int LoyaltyPointsUsed = 0,
+    decimal LoyaltyDiscountUsd = 0m);
 
 [ApiController]
 [Authorize(Roles = "Customer")]
@@ -58,9 +60,12 @@ public sealed class OrdersController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetCustomerId(out var customerId))
+        {
             return Unauthorized();
+        }
 
-        if (request.Items is null || request.Items.Count == 0)
+        if (request.Items is null ||
+            request.Items.Count == 0)
         {
             return BadRequest(new
             {
@@ -104,7 +109,9 @@ public sealed class OrdersController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetCustomerId(out var customerId))
+        {
             return Unauthorized();
+        }
 
         var order = await _getOrder.ExecuteAsync(
             orderId,
@@ -112,7 +119,9 @@ public sealed class OrdersController : ControllerBase
             cancellationToken);
 
         if (order is null)
+        {
             return NotFound();
+        }
 
         return Ok(ToResponse(order));
     }
@@ -146,6 +155,8 @@ public sealed class OrdersController : ControllerBase
             order.SubtotalUsd,
             order.DiscountUsd,
             order.TotalUsd,
-            items);
+            items,
+            order.LoyaltyPointsUsed,
+            order.LoyaltyDiscountUsd);
     }
 }

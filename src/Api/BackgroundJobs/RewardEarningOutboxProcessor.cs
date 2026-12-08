@@ -1,5 +1,6 @@
 using GiftCard.Checkout.Infrastructure.Persistence;
 using GiftCard.Rewards.Domain.Loyalty.Aggregates;
+using GiftCard.Rewards.Domain.Loyalty.Enums;
 using GiftCard.Rewards.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -135,13 +136,41 @@ public sealed class RewardEarningOutboxProcessor
             message.OrderId,
             message.PaidAmountUsd);
 
+        if (message.LoyaltyPointsUsed > 0)
+        {
+            var redemption = account.Entries
+                .SingleOrDefault(x =>
+                    x.OrderId == message.OrderId &&
+                    x.Type == LoyaltyEntryType.Redemption);
+
+            if (redemption is null ||
+                redemption.Points != message.LoyaltyPointsUsed)
+            {
+                throw new InvalidOperationException(
+                    "Payment loyalty redemption does not match the reservation.");
+            }
+
+            if (redemption.Status == LoyaltyEntryStatus.Reserved)
+            {
+                account.ConfirmRedemption(
+                    message.OrderId);
+            }
+            else if (redemption.Status !=
+                     LoyaltyEntryStatus.Completed)
+            {
+                throw new InvalidOperationException(
+                    "Payment loyalty redemption is not eligible for confirmation.");
+            }
+        }
+
         await _rewards.SaveChangesAsync(
             cancellationToken);
 
         await rewardsTransaction.CommitAsync(
             cancellationToken);
 
-        message.MarkProcessed(DateTimeOffset.UtcNow);
+        message.MarkProcessed(
+            DateTimeOffset.UtcNow);
 
         await _checkout.SaveChangesAsync(
             cancellationToken);

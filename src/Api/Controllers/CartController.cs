@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using GiftCard.Checkout.Application.Cart.UseCases;
 using GiftCard.Checkout.Domain.Cart.Aggregates;
 using GiftCard.Checkout.Domain.Exceptions;
+using GiftCard.Checkout.Domain.Ordering.Aggregates;
+using GiftCard.Rewards.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,6 +15,9 @@ public sealed record AddCartItemRequest(
 
 public sealed record UpdateCartItemRequest(
     int Quantity);
+
+public sealed record CheckoutWithLoyaltyRequest(
+    int Points);
 
 public sealed record CartItemResponse(
     Guid ProductId,
@@ -46,7 +51,9 @@ public sealed class CartController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetCustomerId(out var customerId))
+        {
             return Unauthorized();
+        }
 
         var cart = await _cart.GetAsync(
             customerId,
@@ -61,7 +68,9 @@ public sealed class CartController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetCustomerId(out var customerId))
+        {
             return Unauthorized();
+        }
 
         try
         {
@@ -89,7 +98,9 @@ public sealed class CartController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetCustomerId(out var customerId))
+        {
             return Unauthorized();
+        }
 
         try
         {
@@ -116,7 +127,9 @@ public sealed class CartController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetCustomerId(out var customerId))
+        {
             return Unauthorized();
+        }
 
         try
         {
@@ -145,17 +158,53 @@ public sealed class CartController : ControllerBase
     }
 
     [HttpPost("checkout")]
-    public async Task<ActionResult<OrderDetailsResponse>> Checkout(
+    public Task<ActionResult<OrderDetailsResponse>> Checkout(
         CancellationToken cancellationToken)
     {
+        return CheckoutCoreAsync(
+            0,
+            cancellationToken);
+    }
+
+    [HttpPost("checkout/loyalty")]
+    public Task<ActionResult<OrderDetailsResponse>> CheckoutWithLoyalty(
+        [FromBody] CheckoutWithLoyaltyRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.Points <= 0)
+        {
+            return Task.FromResult<ActionResult<OrderDetailsResponse>>(
+                BadRequest(new
+                {
+                    Error = "Points must be positive."
+                }));
+        }
+
+        return CheckoutCoreAsync(
+            request.Points,
+            cancellationToken);
+    }
+
+    private async Task<ActionResult<OrderDetailsResponse>>
+        CheckoutCoreAsync(
+            int requestedPoints,
+            CancellationToken cancellationToken)
+    {
         if (!TryGetCustomerId(out var customerId))
+        {
             return Unauthorized();
+        }
 
         try
         {
-            var order = await _checkout.ExecuteAsync(
-                customerId,
-                cancellationToken);
+            var order = requestedPoints == 0
+                ? await _checkout.ExecuteAsync(
+                    customerId,
+                    cancellationToken)
+                : await _checkout.ExecuteAsync(
+                    customerId,
+                    requestedPoints,
+                    cancellationToken);
 
             var items = order.Items
                 .Select(item => new OrderItemResponse(
@@ -175,13 +224,22 @@ public sealed class CartController : ControllerBase
                 order.SubtotalUsd,
                 order.DiscountUsd,
                 order.TotalUsd,
-                items);
+                items,
+                order.LoyaltyPointsUsed,
+                order.LoyaltyDiscountUsd);
 
             return Created(
                 $"/api/orders/{order.Id}",
                 response);
         }
         catch (DomainException ex)
+        {
+            return BadRequest(new
+            {
+                Error = ex.Message
+            });
+        }
+        catch (RewardsDomainException ex)
         {
             return BadRequest(new
             {

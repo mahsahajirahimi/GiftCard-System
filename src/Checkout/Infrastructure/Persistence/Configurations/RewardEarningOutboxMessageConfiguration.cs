@@ -29,6 +29,10 @@ public sealed class RewardEarningOutboxMessageConfiguration :
             .HasPrecision(18, 2)
             .IsRequired();
 
+        builder.Property(x => x.LoyaltyPointsUsed)
+            .HasDefaultValue(0)
+            .IsRequired();
+
         builder.Property(x => x.CreatedAtUtc)
             .IsRequired();
 

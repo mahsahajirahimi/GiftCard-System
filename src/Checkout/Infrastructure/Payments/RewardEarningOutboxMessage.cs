@@ -14,6 +14,8 @@ public sealed class RewardEarningOutboxMessage
 
     public decimal PaidAmountUsd { get; private set; }
 
+    public int LoyaltyPointsUsed { get; private set; }
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public DateTimeOffset? ProcessedAtUtc { get; private set; }
@@ -22,7 +24,8 @@ public sealed class RewardEarningOutboxMessage
         Guid orderId,
         Guid customerId,
         decimal paidAmountUsd,
-        DateTimeOffset createdAtUtc)
+        DateTimeOffset createdAtUtc,
+        int loyaltyPointsUsed = 0)
     {
         if (orderId == Guid.Empty)
         {
@@ -45,12 +48,19 @@ public sealed class RewardEarningOutboxMessage
                 nameof(paidAmountUsd));
         }
 
+        if (loyaltyPointsUsed < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(loyaltyPointsUsed));
+        }
+
         return new RewardEarningOutboxMessage
         {
             Id = Guid.NewGuid(),
             OrderId = orderId,
             CustomerId = customerId,
             PaidAmountUsd = paidAmountUsd,
+            LoyaltyPointsUsed = loyaltyPointsUsed,
             CreatedAtUtc = createdAtUtc
         };
     }

@@ -5,6 +5,7 @@ using GiftCard.Checkout.Domain.Ordering.Aggregates;
 using GiftCard.Checkout.Domain.Ordering.Entities;
 using GiftCard.Checkout.Domain.Payments.Aggregates;
 using GiftCard.Checkout.Infrastructure.Payments;
+using GiftCard.Checkout.Infrastructure.Ordering;
 using Microsoft.EntityFrameworkCore;
 
 namespace GiftCard.Checkout.Infrastructure.Persistence;
@@ -36,6 +37,10 @@ public sealed class CheckoutDbContext : DbContext
 
     public DbSet<RewardEarningOutboxMessage> RewardEarningOutboxMessages =>
         Set<RewardEarningOutboxMessage>();
+    
+    public DbSet<RewardRedemptionReleaseOutboxMessage>
+        RewardRedemptionReleaseOutboxMessages =>
+            Set<RewardRedemptionReleaseOutboxMessage>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)

@@ -7,7 +7,6 @@ using GiftCard.Checkout.Domain.Payments.Enums;
 using GiftCard.Checkout.Infrastructure.GiftCards;
 using GiftCard.Checkout.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace GiftCard.Checkout.Infrastructure.Payments;
 
@@ -53,12 +52,16 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         var key = idempotencyKey.ToString("N");
 
-        var order = await _db.Orders
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                x => x.Id == orderId &&
-                     x.CustomerId == customerId,
+        await using var transaction =
+            await _db.Database.BeginTransactionAsync(
                 cancellationToken);
+
+        var orders = await _db.Orders
+            .FromSqlInterpolated(
+                $"SELECT * FROM checkout.orders WHERE \"Id\" = {orderId} AND \"CustomerId\" = {customerId} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        var order = orders.SingleOrDefault();
 
         if (order is null)
         {
@@ -68,13 +71,15 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         var existingPayment = await _db.Payments
             .AsNoTracking()
-            .SingleOrDefaultAsync(
+            .FirstOrDefaultAsync(
                 x => x.OrderId == orderId &&
                      x.IdempotencyKey == key,
                 cancellationToken);
 
         if (existingPayment is not null)
         {
+            await transaction.CommitAsync(cancellationToken);
+
             return ToSnapshot(
                 existingPayment,
                 order.Status,
@@ -109,48 +114,14 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
             payment,
             cancellationToken);
 
-        try
-        {
-            await _db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
 
-            return ToSnapshot(
-                payment,
-                order.Status,
-                true);
-        }
-        catch (DbUpdateException ex)
-            when (ex.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation
-            })
-        {
-            _db.Entry(payment).State = EntityState.Detached;
+        await transaction.CommitAsync(cancellationToken);
 
-            var savedPayment = await _db.Payments
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x => x.OrderId == orderId &&
-                         x.IdempotencyKey == key,
-                    cancellationToken);
-
-            if (savedPayment is not null)
-            {
-                var currentStatus = await _db.Orders
-                    .AsNoTracking()
-                    .Where(x => x.Id == orderId)
-                    .Select(x => x.Status)
-                    .SingleAsync(cancellationToken);
-
-                return ToSnapshot(
-                    savedPayment,
-                    currentStatus,
-                    false);
-            }
-
-            throw new InvalidOperationException(
-                "Another payment attempt already exists.",
-                ex);
-        }
+        return ToSnapshot(
+            payment,
+            order.Status,
+            true);
     }
 
     public async Task<PaymentAttemptSnapshot> CompleteAsync(
@@ -232,7 +203,8 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                     order.Id,
                     order.CustomerId,
                     order.TotalUsd,
-                    DateTimeOffset.UtcNow));
+                    DateTimeOffset.UtcNow,
+                    order.LoyaltyPointsUsed));
         }
         else
         {
@@ -267,7 +239,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
     {
         var order = await _db.Orders
             .AsNoTracking()
-            .SingleOrDefaultAsync(
+            .FirstOrDefaultAsync(
                 x => x.Id == orderId &&
                      x.CustomerId == customerId,
                 cancellationToken);
@@ -279,7 +251,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         var payment = await _db.Payments
             .AsNoTracking()
-            .SingleOrDefaultAsync(
+            .FirstOrDefaultAsync(
                 x => x.Id == paymentId &&
                      x.OrderId == orderId,
                 cancellationToken);

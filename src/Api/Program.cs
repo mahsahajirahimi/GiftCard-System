@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 
 using GiftCard.Api.BackgroundJobs;
 using GiftCard.Api.Security;
+using GiftCard.Api.Workflows;
 
 using GiftCard.Checkout.Application.Cart.Abstractions;
 using GiftCard.Checkout.Application.Cart.UseCases;
@@ -196,12 +197,20 @@ else
         EfOrderRepository>();
 
     builder.Services.AddScoped<
+        ICancelOrderStore,
+        EfCancelOrderStore>();
+
+    builder.Services.AddScoped<
         IShoppingCartRepository,
         EfShoppingCartRepository>();
 
     builder.Services.AddScoped<
         ICartCheckoutSession,
         EfCartCheckoutSession>();
+
+    builder.Services.AddScoped<
+        ILoyaltyCheckoutReservation,
+        EfCheckoutLoyaltyReservation>();
 
     builder.Services.AddScoped<
         IPaymentRepository,
@@ -270,11 +279,23 @@ builder.Services.AddScoped<
     ILoyaltyRedemptionService,
     EfLoyaltyRedemptionService>();
 
+builder.Services.AddScoped(sp =>
+    new LoyaltyOrderCreationService(
+        sp.GetRequiredService<IConfiguration>()
+            .GetConnectionString("GiftCard")
+        ?? throw new InvalidOperationException(
+            "ConnectionStrings:GiftCard is not configured.")));
+
 builder.Services.AddScoped<RewardEarningOutboxProcessor>();
+
+builder.Services.AddScoped<
+    RewardRedemptionReleaseOutboxProcessor>();
 
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<RewardEarningOutboxWorker>();
+
+    builder.Services.AddHostedService<RewardRedemptionReleaseOutboxWorker>();
 }
 
 var app = builder.Build();

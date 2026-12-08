@@ -36,6 +36,15 @@ public sealed class OrderConfiguration
             .HasPrecision(18, 2)
             .IsRequired();
 
+        builder.Property(x => x.LoyaltyPointsUsed)
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        builder.Property(x => x.LoyaltyDiscountUsd)
+            .HasPrecision(18, 2)
+            .HasDefaultValue(0m)
+            .IsRequired();
+
         builder.HasMany(x => x.Items)
             .WithOne()
             .HasForeignKey("OrderId")
