@@ -270,7 +270,6 @@ public sealed class EfCustomerGiftCardStorePostgresTests :
 
         Assert.All(results, result =>
         {
-            Assert.NotNull(result);
             Assert.Equal(
                 GiftCardStatus.Delivered,
                 result.Status);

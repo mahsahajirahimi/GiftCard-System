@@ -56,6 +56,9 @@ namespace GiftCard.Rewards.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("LoyaltyAccountId")
                         .HasColumnType("uuid");
 
@@ -77,10 +80,10 @@ namespace GiftCard.Rewards.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LoyaltyAccountId");
-
                     b.HasIndex("OrderId", "Type")
                         .IsUnique();
+
+                    b.HasIndex("LoyaltyAccountId", "CreatedAtUtc", "Id");
 
                     b.ToTable("loyalty_entries", "rewards");
                 });

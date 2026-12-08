@@ -21,6 +21,8 @@ public sealed class LoyaltyEntry
 
     public decimal? PaidAmountUsd { get; private set; }
 
+    public DateTimeOffset? CreatedAtUtc { get; private set; }
+
     internal static LoyaltyEntry CreateEarning(
         Guid orderId,
         int points,
@@ -33,7 +35,8 @@ public sealed class LoyaltyEntry
             Type = LoyaltyEntryType.Earning,
             Status = LoyaltyEntryStatus.Completed,
             Points = points,
-            PaidAmountUsd = paidAmountUsd
+            PaidAmountUsd = paidAmountUsd,
+            CreatedAtUtc = DateTimeOffset.UtcNow
         };
     }
 
@@ -47,7 +50,8 @@ public sealed class LoyaltyEntry
             OrderId = orderId,
             Type = LoyaltyEntryType.Redemption,
             Status = LoyaltyEntryStatus.Reserved,
-            Points = points
+            Points = points,
+            CreatedAtUtc = DateTimeOffset.UtcNow
         };
     }
 

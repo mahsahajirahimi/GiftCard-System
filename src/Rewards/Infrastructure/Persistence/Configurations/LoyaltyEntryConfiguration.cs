@@ -37,11 +37,20 @@ public sealed class LoyaltyEntryConfiguration :
         builder.Property(x => x.PaidAmountUsd)
             .HasPrecision(18, 2);
 
+        builder.Property(x => x.CreatedAtUtc)
+            .HasColumnType("timestamp with time zone")
+            .IsRequired(false);
+
         builder.HasIndex(x => new
             {
                 x.OrderId,
                 x.Type
             })
             .IsUnique();
+
+        builder.HasIndex(
+            "LoyaltyAccountId",
+            nameof(LoyaltyEntry.CreatedAtUtc),
+            nameof(LoyaltyEntry.Id));
     }
 }

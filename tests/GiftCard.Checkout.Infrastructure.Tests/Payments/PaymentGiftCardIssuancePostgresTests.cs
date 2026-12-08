@@ -65,7 +65,6 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
         await db.SaveChangesAsync();
     }
 
-    
     public async Task DisposeAsync()
     {
         if (string.IsNullOrWhiteSpace(_connectionString) ||
@@ -161,7 +160,7 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
             .ToArray();
 
         Assert.Equal(2, firstItemCards.Length);
-        Assert.Equal(1, secondItemCards.Length);
+        Assert.Single(secondItemCards);
 
         Assert.Equal(1, firstItemCards[0].UnitNumber);
         Assert.Equal(2, firstItemCards[1].UnitNumber);

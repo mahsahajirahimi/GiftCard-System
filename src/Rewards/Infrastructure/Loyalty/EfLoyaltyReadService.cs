@@ -60,7 +60,9 @@ public sealed class EfLoyaltyReadService : ILoyaltyReadService
             cancellationToken);
 
         var rows = await query
-            .OrderBy(x => x.Id)
+            .OrderByDescending(x => x.CreatedAtUtc != null)
+            .ThenByDescending(x => x.CreatedAtUtc)
+            .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(x => new
@@ -70,7 +72,8 @@ public sealed class EfLoyaltyReadService : ILoyaltyReadService
                 x.Type,
                 x.Status,
                 x.Points,
-                x.PaidAmountUsd
+                x.PaidAmountUsd,
+                x.CreatedAtUtc
             })
             .ToListAsync(cancellationToken);
 
@@ -81,7 +84,8 @@ public sealed class EfLoyaltyReadService : ILoyaltyReadService
                 x.Type.ToString(),
                 x.Status.ToString(),
                 x.Points,
-                x.PaidAmountUsd))
+                x.PaidAmountUsd,
+                x.CreatedAtUtc))
             .ToArray();
 
         return new LoyaltyHistoryPage(

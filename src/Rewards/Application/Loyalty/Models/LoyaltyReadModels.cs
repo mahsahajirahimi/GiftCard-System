@@ -12,7 +12,8 @@ public sealed record LoyaltyHistoryEntry(
     string Type,
     string Status,
     int Points,
-    decimal? PaidAmountUsd);
+    decimal? PaidAmountUsd,
+    DateTimeOffset? CreatedAtUtc = null);
 
 public sealed record LoyaltyHistoryPage(
     int Page,
