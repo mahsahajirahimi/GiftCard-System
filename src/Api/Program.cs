@@ -266,6 +266,10 @@ builder.Services.AddScoped<
     ILoyaltyAccountRepository,
     EfLoyaltyAccountRepository>();
 
+builder.Services.AddScoped<
+    ILoyaltyRedemptionService,
+    EfLoyaltyRedemptionService>();
+
 builder.Services.AddScoped<RewardEarningOutboxProcessor>();
 
 if (!builder.Environment.IsEnvironment("Testing"))
