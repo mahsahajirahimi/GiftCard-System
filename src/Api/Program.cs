@@ -18,6 +18,10 @@ using GiftCard.Checkout.Infrastructure.Ordering;
 using GiftCard.Checkout.Infrastructure.Payments;
 using GiftCard.Checkout.Infrastructure.Persistence;
 
+using GiftCard.Rewards.Application.Loyalty.Abstractions;
+using GiftCard.Rewards.Infrastructure.Loyalty;
+using GiftCard.Rewards.Infrastructure.Persistence;
+
 using GiftCard.Storefront.Application.Catalog.Abstractions;
 using GiftCard.Storefront.Application.Catalog.Contracts;
 using GiftCard.Storefront.Application.Catalog.UseCases;
@@ -69,6 +73,21 @@ builder.Services.AddDbContext<CheckoutDbContext>(options =>
         npgsql => npgsql.MigrationsHistoryTable(
             "__EFMigrationsHistory",
             CheckoutDbContext.Schema));
+});
+
+builder.Services.AddDbContext<RewardsDbContext>(options =>
+{
+    if (string.IsNullOrWhiteSpace(databaseConnection))
+    {
+        throw new InvalidOperationException(
+            "ConnectionStrings:GiftCard is not configured.");
+    }
+
+    options.UseNpgsql(
+        databaseConnection,
+        npgsql => npgsql.MigrationsHistoryTable(
+            "__EFMigrationsHistory",
+            RewardsDbContext.Schema));
 });
 
 builder.Services
@@ -241,6 +260,10 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<ProcessIdempotentPaymentUseCase>();
 builder.Services.AddScoped<ReconcilePendingPaymentUseCase>();
+
+builder.Services.AddScoped<
+    ILoyaltyAccountRepository,
+    EfLoyaltyAccountRepository>();
 
 var app = builder.Build();
 
