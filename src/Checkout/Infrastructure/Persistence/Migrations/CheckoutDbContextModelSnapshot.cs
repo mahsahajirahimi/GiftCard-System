@@ -224,6 +224,37 @@ namespace GiftCard.Checkout.Infrastructure.Persistence.Migrations
                     b.ToTable("payments", "checkout");
                 });
 
+            modelBuilder.Entity("GiftCard.Checkout.Infrastructure.Payments.RewardEarningOutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("PaidAmountUsd")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset?>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.HasIndex("ProcessedAtUtc");
+
+                    b.ToTable("reward_earning_outbox", "checkout");
+                });
+
             modelBuilder.Entity("GiftCard.Checkout.Domain.Cart.Entities.ShoppingCartItem", b =>
                 {
                     b.HasOne("GiftCard.Checkout.Domain.Cart.Aggregates.ShoppingCart", null)

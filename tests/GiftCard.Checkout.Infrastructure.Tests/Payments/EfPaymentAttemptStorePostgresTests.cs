@@ -76,6 +76,10 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
 
         await using var db = CreateContext();
 
+        await db.RewardEarningOutboxMessages
+            .Where(x => x.OrderId == _order.Id)
+            .ExecuteDeleteAsync();
+
         await db.IssuedGiftCards
             .Where(x => x.OrderId == _order.Id)
             .ExecuteDeleteAsync();

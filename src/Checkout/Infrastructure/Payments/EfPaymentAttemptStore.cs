@@ -25,8 +25,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
         CheckoutDbContext db,
         IGiftCardIssuanceRepository giftCards)
     {
-        _db = db
-            ?? throw new ArgumentNullException(nameof(db));
+        _db = db ?? throw new ArgumentNullException(nameof(db));
 
         _giftCards = giftCards
             ?? throw new ArgumentNullException(nameof(giftCards));
@@ -112,8 +111,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         try
         {
-            await _db.SaveChangesAsync(
-                cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
 
             return ToSnapshot(
                 payment,
@@ -126,8 +124,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                 SqlState: PostgresErrorCodes.UniqueViolation
             })
         {
-            _db.Entry(payment).State =
-                EntityState.Detached;
+            _db.Entry(payment).State = EntityState.Detached;
 
             var savedPayment = await _db.Payments
                 .AsNoTracking()
@@ -205,8 +202,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                     cancellationToken);
             }
 
-            await transaction.CommitAsync(
-                cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return ToSnapshot(
                 payment,
@@ -227,21 +223,25 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
 
         if (gatewayResult.IsSuccessful)
         {
-            payment.Succeed(
-                gatewayResult.TransactionId!);
+            payment.Succeed(gatewayResult.TransactionId!);
 
             order.MarkPaid();
+
+            _db.RewardEarningOutboxMessages.Add(
+                RewardEarningOutboxMessage.Create(
+                    order.Id,
+                    order.CustomerId,
+                    order.TotalUsd,
+                    DateTimeOffset.UtcNow));
         }
         else
         {
-            payment.Fail(
-                gatewayResult.FailureReason!);
+            payment.Fail(gatewayResult.FailureReason!);
 
             order.MarkPaymentFailed();
         }
 
-        await _db.SaveChangesAsync(
-            cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
 
         if (gatewayResult.IsSuccessful)
         {
@@ -251,8 +251,7 @@ public sealed class EfPaymentAttemptStore : IPaymentAttemptStore
                 cancellationToken);
         }
 
-        await transaction.CommitAsync(
-            cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return ToSnapshot(
             payment,

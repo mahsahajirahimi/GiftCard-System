@@ -65,6 +65,7 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
         await db.SaveChangesAsync();
     }
 
+    
     public async Task DisposeAsync()
     {
         if (string.IsNullOrWhiteSpace(_connectionString) ||
@@ -74,6 +75,10 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
         }
 
         await using var db = CreateContext();
+
+        await db.RewardEarningOutboxMessages
+            .Where(x => x.OrderId == _order.Id)
+            .ExecuteDeleteAsync();
 
         await db.IssuedGiftCards
             .Where(x => x.OrderId == _order.Id)
