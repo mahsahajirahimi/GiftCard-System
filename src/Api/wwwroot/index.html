@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1021" />
+    <meta name="description" content="GlassGift — a delightful way to give something great. Discover digital gift cards, unlock rewards, and keep every gift in one place." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <title>GlassGift — Gifting, reimagined.</title>
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+    <div class="ambient ambient-three" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <div class="site-wrap" id="app">
+      <header class="topbar glass glass-topbar">
+        <button class="brand" id="brand-link" type="button" aria-label="GlassGift home">
+          <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 16 16 29 4 16 16 3Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 3v26M4 16h24" stroke="currentColor" stroke-width="1.5" opacity=".55"/></svg></span>
+          <span>glass<span class="brand-strong">gift</span><span class="brand-dot">.</span></span>
+        </button>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button type="button" class="nav-link is-active" data-view="home">Explore</button>
+          <button type="button" class="nav-link" data-view="collection">My collection</button>
+          <button type="button" class="nav-link" data-view="rewards">Rewards</button>
+          <button type="button" class="nav-link hidden" id="admin-nav" data-view="admin">Studio</button>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-button theme-toggle" type="button" id="theme-button" aria-label="Toggle color theme" title="Toggle theme"><span data-icon="sun"></span></button>
+          <button class="cart-trigger" type="button" id="cart-button" aria-label="Open shopping bag"><span data-icon="bag"></span><span class="cart-trigger-text">Bag</span><span id="cart-count" class="count-bubble">0</span></button>
+          <button class="account-button" id="account-button" type="button"><span class="avatar-mini" id="avatar-mini">✦</span><span id="account-label">Sign in</span></button>
+        </div>
+        <div id="account-menu" class="account-popover glass hidden"><span>YOUR ACCOUNT</span><strong id="account-email">—</strong><button type="button" data-action="logout"><span data-icon="logout"></span> Sign out</button></div>
+      </header>
+
+      <main>
+        <section class="view is-active" data-page="home" id="home-view">
+          <div class="hero">
+            <div class="hero-copy">
+              <div class="eyebrow"><span class="eyebrow-spark">✦</span> THE NEW WAY TO MAKE SOMEONE'S DAY <span class="eyebrow-line"></span></div>
+              <h1>Thoughtful gifts.<br /><span class="iridescent-text">Beautifully simple.</span></h1>
+              <p class="hero-description">The perfect gift is always in reach. Discover digital gift cards, collect rewards, and make every moment feel a little more special.</p>
+              <div class="hero-cta">
+                <button type="button" class="button button-primary" id="explore-button">Explore gift cards <span data-icon="arrow-right"></span></button>
+                <button type="button" class="button button-outline" id="how-button"><span class="play-circle" data-icon="play"></span> How it works</button>
+              </div>
+              <div class="hero-proof"><div class="proof-avatars"><span>J</span><span>A</span><span>M</span><span>✦</span></div><div><strong>Small gestures, big smiles</strong><small>Digital gifting made delightful</small></div></div>
+            </div>
+            <div class="hero-art" aria-label="Illustration of iridescent digital gift cards">
+              <div class="hero-halo"></div>
+              <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+              <div class="floating-tag tag-top glass"><span class="tag-star">✦</span><span><b>Instant joy</b><small>Delivered digitally</small></span></div>
+              <div class="gift-card card-back"><div class="card-grid"></div><span class="gift-card-chip">✳</span><span class="card-back-spark">✦</span></div>
+              <div class="gift-card card-front"><div class="card-shine"></div><div class="card-top"><span class="mini-brand"><span class="mini-diamond">◇</span> glassgift.</span><span class="contactless" data-icon="sparkles"></span></div><div class="card-center"><span>Make their day.</span><strong>Something<br />wonderful awaits.</strong></div><div class="card-bottom"><span>DIGITAL GIFT CARD</span><span>✳ ✦ ◇</span></div></div>
+              <div class="floating-tag tag-bottom glass"><span class="tag-check" data-icon="check"></span><span><b>Gift unlocked!</b><small>Happiness delivered</small></span></div>
+              <span class="free-spark spark-one">✦</span><span class="free-spark spark-two">✧</span><span class="free-spark spark-three">✳</span>
+            </div>
+          </div>
+
+          <div class="benefit-strip glass" id="how-it-works"><div class="benefit"><span class="benefit-icon violet" data-icon="zap"></span><span><b>Instant delivery</b><small>Magic in a moment</small></span></div><div class="benefit-divider"></div><div class="benefit"><span class="benefit-icon cyan" data-icon="shield"></span><span><b>Secure by design</b><small>Every gift protected</small></span></div><div class="benefit-divider"></div><div class="benefit"><span class="benefit-icon pink" data-icon="sparkles"></span><span><b>Rewards on repeat</b><small>Every gift gives back</small></span></div></div>
+
+          <section class="catalog-section" id="catalog-section" aria-labelledby="catalog-title">
+            <div class="section-heading"><div><div class="section-kicker">THE GOOD STUFF <span>✳</span></div><h2 id="catalog-title">Give them <em>options.</em></h2><p>Curated for the people who make your world brighter.</p></div><span class="section-aside"><span class="small-glow"></span> Discover your next favorite</span></div>
+            <div class="toolbar"><div class="filter-group" id="category-filters" aria-label="Product categories"><button class="filter active" data-filter="all" type="button">All gifts</button><button class="filter" data-filter="gaming" type="button">Gaming</button><button class="filter" data-filter="shopping" type="button">Shopping</button><button class="filter" data-filter="other" type="button">Something else</button></div><div class="search-wrap"><span data-icon="search"></span><input id="product-search" type="search" placeholder="Find the perfect gift..." autocomplete="off" aria-label="Search gift cards" /></div></div>
+            <div id="catalog-feedback" class="catalog-feedback" role="status"></div>
+            <div class="product-grid" id="product-grid" aria-live="polite"></div>
+          </section>
+
+          <div class="callout glass"><div class="callout-orb"></div><div class="callout-content"><span class="section-kicker">A LITTLE SOMETHING EXTRA</span><h2>Good things come<br />to those who <em>give.</em></h2><p>Earn points as you shop, then turn them into a little something for yourself.</p><button class="button button-light" type="button" data-view="rewards">Discover rewards <span data-icon="arrow-up-right"></span></button></div><div class="callout-symbol" aria-hidden="true"><span>✳</span></div></div>
+        </section>
+
+        <section class="view inner-view" data-page="collection" id="collection-view"><div class="page-heading"><div><div class="section-kicker">YOUR LITTLE TREASURE TROVE</div><h1>My <em>collection.</em></h1><p>All your beautiful gifts, together in one place.</p></div><button class="button button-outline" id="refresh-collection" type="button"><span data-icon="refresh"></span> Refresh</button></div><div class="mini-stats" id="collection-stats"></div><div id="collection-content" class="collection-grid"></div></section>
+
+        <section class="view inner-view" data-page="rewards" id="rewards-view"><div class="page-heading"><div><div class="section-kicker">GIVE MORE. GET MORE.</div><h1>The joy of <em>rewards.</em></h1><p>Every thoughtful purchase makes the next one even sweeter.</p></div><button class="button button-outline" id="refresh-rewards" type="button"><span data-icon="refresh"></span> Refresh</button></div><div class="rewards-layout"><section class="rewards-spotlight glass"><div class="rewards-glow"></div><span class="spotlight-kicker">YOUR AVAILABLE POINTS <span>✦</span></span><div class="points-big"><span id="points-available">—</span><small>pts</small></div><p>Save a little on your next gift by using your points at checkout.</p><div class="points-pills"><span><span data-icon="clock"></span> <b id="points-reserved">—</b> reserved</span><span><span data-icon="gift"></span> <b id="points-earned">—</b> earned</span></div></section><section class="history-panel glass"><div class="history-heading"><h3>Point activity</h3><span class="history-label">Your latest movements</span></div><div id="rewards-history" class="history-list"></div><div id="history-pagination" class="history-pagination"></div></section></div></section>
+
+        <section class="view inner-view" data-page="admin" id="admin-view"><div class="page-heading"><div><div class="section-kicker">YOUR CREATIVE CONTROL ROOM</div><h1>Gift <em>studio.</em></h1><p>A simple place to create and manage your catalog.</p></div></div><div class="admin-layout"><form class="glass admin-form" id="admin-product-form"><h3>Bring a new gift to life</h3><label>Gift card name<input name="name" placeholder="e.g. Steam Gift Card" required maxlength="100" /></label><label>Price (USD)<input name="priceUsd" type="number" min="0.01" step="0.01" placeholder="25.00" required /></label><label>Face value (USD)<input name="faceValueUsd" type="number" min="0.01" step="0.01" placeholder="25.00" required /></label><button class="button button-primary" type="submit">Create gift <span data-icon="plus"></span></button></form><div class="glass admin-products"><h3>Current catalog</h3><div id="admin-product-list"></div></div></div></section>
+      </main>
+
+      <footer class="footer"><button type="button" class="brand footer-brand" data-view="home"><span class="brand-mark">◇</span><span>glass<span class="brand-strong">gift</span><span class="brand-dot">.</span></span></button><span>Little moments. Lasting magic.</span><span>Made to make someone's day <span class="footer-heart">♥</span></span></footer>
+    </div>
+
+    <div id="scrim" class="scrim hidden"></div>
+    <aside id="cart-drawer" class="drawer glass hidden" role="dialog" aria-modal="true" aria-label="Your shopping bag" tabindex="-1"><div class="drawer-heading"><div><span class="section-kicker">YOUR SELECTION</span><h2>Your bag <span id="drawer-count">(0)</span></h2></div><button class="icon-button" type="button" data-close="cart" aria-label="Close bag"><span data-icon="x"></span></button></div><div id="cart-content" class="drawer-body"></div><div class="drawer-bottom" id="cart-footer"></div></aside>
+
+    <section id="auth-modal" class="modal glass hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title" tabindex="-1"><button type="button" class="modal-close icon-button" data-close="auth" aria-label="Close sign in"><span data-icon="x"></span></button><div class="modal-logo">✦</div><div class="section-kicker">WELCOME TO GLASSGIFT</div><h2 id="auth-title">Your gifting era<br /><em>starts here.</em></h2><p class="modal-intro">Sign in to save gifts, track rewards and make every moment count.</p><div class="auth-tabs"><button type="button" id="login-tab" class="active" data-auth-mode="login">Sign in</button><button type="button" id="register-tab" data-auth-mode="register">Create account</button></div><form id="auth-form"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com" /></label><label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Your password" /></label><button type="submit" class="button button-primary button-full" id="auth-submit">Sign in <span data-icon="arrow-right"></span></button></form><p class="auth-note">A little magic, securely yours.</p></section>
+
+    <section id="checkout-modal" class="modal glass hidden" role="dialog" aria-modal="true" aria-labelledby="checkout-title" tabindex="-1"><button type="button" class="modal-close icon-button" data-close="checkout" aria-label="Close checkout"><span data-icon="x"></span></button><div class="modal-logo mint">✓</div><div class="section-kicker">ALMOST THERE</div><h2 id="checkout-title">Your gift is<br /><em>ready to go.</em></h2><div id="checkout-content"></div></section>
+
+    <section id="reveal-modal" class="modal glass hidden" role="dialog" aria-modal="true" aria-labelledby="reveal-title" tabindex="-1"><button type="button" class="modal-close icon-button" data-close="reveal" aria-label="Close gift card"><span data-icon="x"></span></button><div class="section-kicker">YOUR GIFT, UNLOCKED</div><h2 id="reveal-title">A little bit<br /><em>of magic.</em></h2><div class="reveal-code-box"><small>YOUR PRIVATE GIFT CARD CODE</small><strong id="reveal-code"></strong><button class="button button-outline" id="copy-code" type="button"><span data-icon="copy"></span> Copy code</button></div><p class="auth-note">Keep this code private and redeem it with the gift card's provider.</p></section>
+
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+    <script type="module" src="/assets/app.js"></script>
+  </body>
+</html>
