@@ -371,7 +371,44 @@ if (app.Environment.IsDevelopment())
             "Development catalog product ID: {ProductId}",
             demo.ProductId);
     }
+
+    var puffiCatalog = new (string Name, decimal AmountUsd)[]
+    {
+        ("Moonlight Gaming", 50m),
+        ("The Little Treat", 25m),
+        ("Cloud Nine Studio", 75m),
+        ("Cozy Coffee", 20m),
+        ("Play More Pass", 35m),
+        ("Sweet Shopping", 100m),
+        ("Lavender Dream", 25m),
+        ("Peachy Love", 50m),
+        ("Minty Wish", 75m),
+        ("Golden Glow", 100m),
+        ("Cherry Pop", 15m),
+        ("Bunny Bloom", 40m)
+    };
+
+    var existingNames = new HashSet<string>(
+        (await products.GetAllAsync()).Select(p => p.Name),
+        StringComparer.OrdinalIgnoreCase);
+
+    foreach (var (name, amountUsd) in puffiCatalog)
+    {
+        if (!existingNames.Add(name))
+        {
+            continue;
+        }
+
+        await catalog.CreateAsync(name, amountUsd, amountUsd);
+
+        app.Logger.LogInformation(
+            "Puffi sample product created: {ProductName}",
+            name);
+    }
 }
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseHttpsRedirection();
 
