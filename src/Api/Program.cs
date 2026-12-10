@@ -39,10 +39,39 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "GiftCard System API",
+        Version = "v1",
+        Description = "Gift card catalog, orders, payments, and loyalty API."
+    });
+
+    options.CustomSchemaIds(type =>
+        type.FullName?.Replace("+", ".") ?? type.Name);
+
+    options.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Enter your JWT access token."
+    });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("bearer", document)] = []
+        });
+});
 
 var databaseConnection =
     builder.Configuration.GetConnectionString("GiftCard");
@@ -407,6 +436,19 @@ if (app.Environment.IsDevelopment())
     }
 }
 
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint(
+            "/swagger/v1/swagger.json",
+            "GiftCard System API v1");
+
+        options.DocumentTitle = "GiftCard API";
+    });
+}
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -424,4 +466,4 @@ app.MapGet("/health", () =>
 
 app.Run();
 
-public partial class Program { }
+public partial class Program { } 
