@@ -432,7 +432,7 @@ export default function App() {
     finally { setAdminBusy(false); }
   }
 
-  const successfulPayment = payment?.paymentStatus === 'Succeeded' || order?.status === 'Paid';
+  const successfulPayment = payment?.paymentStatus === 'Succeeded' || order?.status === 'Paid' || order?.status === 'Fulfilled';
   const pendingPayment = payment?.paymentStatus === 'Pending';
   const cancelledOrder = order?.status === 'Cancelled';
 

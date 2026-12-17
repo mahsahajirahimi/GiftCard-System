@@ -2,6 +2,7 @@ using GiftCard.Checkout.Domain.Exceptions;
 using GiftCard.Checkout.Domain.GiftCards.Enums;
 using GiftCard.Checkout.Domain.Ordering.Aggregates;
 using GiftCard.Checkout.Domain.Ordering.Entities;
+using GiftCard.Checkout.Domain.Ordering.Enums;
 using GiftCard.Checkout.Infrastructure.GiftCards;
 using GiftCard.Checkout.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -93,6 +94,9 @@ public sealed class EfGiftCardIssuanceRepositoryPostgresTests :
                 .ToListAsync();
 
             Assert.Equal(3, saved.Count);
+            Assert.Equal(
+                OrderStatus.Fulfilled,
+                (await db.Orders.SingleAsync(x => x.Id == orderId)).Status);
         }
     }
 
@@ -139,6 +143,45 @@ public sealed class EfGiftCardIssuanceRepositoryPostgresTests :
                 3,
                 await db.IssuedGiftCards.CountAsync(
                     x => x.OrderId == orderId));
+        }
+    }
+
+    [Fact]
+    public async Task PreviouslyIssuedPaidOrder_ShouldRecoverFulfilledStatus()
+    {
+        var orderId = await SeedOrderAsync(true);
+        Guid[] firstIds;
+
+        await using (var db = CreateDb())
+        {
+            var repository = new EfGiftCardIssuanceRepository(db);
+            var cards = await repository.IssueAsync(
+                orderId, DateTimeOffset.UtcNow);
+            firstIds = cards.Select(x => x.Id).OrderBy(x => x).ToArray();
+        }
+
+        // Simulate an older payment that issued all cards but left the
+        // order at Paid before the fulfillment transition was introduced.
+        await using (var db = CreateDb())
+        {
+            await db.Orders
+                .Where(x => x.Id == orderId)
+                .ExecuteUpdateAsync(s => s.SetProperty(
+                    x => x.Status, OrderStatus.Paid));
+        }
+
+        await using (var db = CreateDb())
+        {
+            var repository = new EfGiftCardIssuanceRepository(db);
+            var cards = await repository.IssueAsync(
+                orderId, DateTimeOffset.UtcNow);
+
+            Assert.Equal(
+                firstIds,
+                cards.Select(x => x.Id).OrderBy(x => x).ToArray());
+            Assert.Equal(
+                OrderStatus.Fulfilled,
+                (await db.Orders.SingleAsync(x => x.Id == orderId)).Status);
         }
     }
 
