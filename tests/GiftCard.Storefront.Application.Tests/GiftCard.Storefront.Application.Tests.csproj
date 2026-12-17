@@ -20,8 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Storefront\Application\GiftCard.Storefront.Application.csproj" />
-    <ProjectReference Include="..\..\src\Storefront\Infrastructure\GiftCard.Storefront.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Application\Application.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
