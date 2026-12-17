@@ -28,6 +28,9 @@ public sealed class RewardsDbContext : DbContext
         modelBuilder.HasDefaultSchema(Schema);
 
         modelBuilder.ApplyConfigurationsFromAssembly(
-            typeof(RewardsDbContext).Assembly);
+            typeof(RewardsDbContext).Assembly,
+            type => type.Namespace?.StartsWith(
+                "GiftCard.Rewards.Infrastructure.",
+                StringComparison.Ordinal) == true);
     }
 }

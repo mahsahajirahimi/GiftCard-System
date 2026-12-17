@@ -50,6 +50,9 @@ public sealed class CheckoutDbContext : DbContext
         modelBuilder.HasDefaultSchema(Schema);
 
         modelBuilder.ApplyConfigurationsFromAssembly(
-            typeof(CheckoutDbContext).Assembly);
+            typeof(CheckoutDbContext).Assembly,
+            type => type.Namespace?.StartsWith(
+                "GiftCard.Checkout.Infrastructure.",
+                StringComparison.Ordinal) == true);
     }
 }

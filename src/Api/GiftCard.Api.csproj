@@ -19,9 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Application\Application.csproj" />
-    <ProjectReference Include="..\Storefront\Infrastructure\GiftCard.Storefront.Infrastructure.csproj" />
-    <ProjectReference Include="..\Checkout\Infrastructure\GiftCard.Checkout.Infrastructure.csproj" />
-    <ProjectReference Include="..\Rewards\Infrastructure\GiftCard.Rewards.Infrastructure.csproj" />
+    <ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

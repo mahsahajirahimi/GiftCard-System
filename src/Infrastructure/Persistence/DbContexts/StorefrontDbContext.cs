@@ -27,6 +27,9 @@ public sealed class StorefrontDbContext : DbContext
         modelBuilder.HasDefaultSchema(Schema);
 
         modelBuilder.ApplyConfigurationsFromAssembly(
-            typeof(StorefrontDbContext).Assembly);
+            typeof(StorefrontDbContext).Assembly,
+            type => type.Namespace?.StartsWith(
+                "GiftCard.Storefront.Infrastructure.",
+                StringComparison.Ordinal) == true);
     }
 }
