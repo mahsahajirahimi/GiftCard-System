@@ -18,11 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Storefront\Application\GiftCard.Storefront.Application.csproj" />
+    <ProjectReference Include="..\Application\Application.csproj" />
     <ProjectReference Include="..\Storefront\Infrastructure\GiftCard.Storefront.Infrastructure.csproj" />
-    <ProjectReference Include="..\Checkout\Application\GiftCard.Checkout.Application.csproj" />
     <ProjectReference Include="..\Checkout\Infrastructure\GiftCard.Checkout.Infrastructure.csproj" />
-    <ProjectReference Include="..\Rewards\Application\GiftCard.Rewards.Application.csproj" />
     <ProjectReference Include="..\Rewards\Infrastructure\GiftCard.Rewards.Infrastructure.csproj" />
   </ItemGroup>
 
