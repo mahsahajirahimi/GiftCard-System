@@ -67,6 +67,7 @@ Each context has its own `__EFMigrationsHistory` table in its schema. The contex
 - **PostgreSQL** (the development setup below uses PostgreSQL 16 in Docker)
 - **Docker** (optional if PostgreSQL is already available)
 - **`dotnet-ef` CLI** compatible with EF Core 10 for database commands
+- **Node.js 20.19+ or 22.12+ and npm** for running or rebuilding the Puffi React frontend
 
 Check the installed tools:
 
@@ -108,6 +109,8 @@ export Jwt__SigningKey="$(openssl rand -hex 32)"
 export Jwt__Issuer='GiftCardSystem'
 export Jwt__Audience='GiftCardApi'
 ```
+
+**Important:** Run these `export` commands in the **same terminal** that you use for `dotnet ef` and `dotnet run`. ASP.NET Core launch settings may be read by the API but are not a substitute for exporting `ConnectionStrings__GiftCard` for the EF Core design-time CLI.
 
 `ConnectionStrings__GiftCard` and `Jwt__SigningKey` are required for normal API operation. The JWT signing key must contain **at least 32 UTF-8 bytes**. Keep secrets out of Git and avoid adding real credentials to tracked configuration files.
 
@@ -164,6 +167,33 @@ dotnet run --project src/Api/GiftCard.Api.csproj
 
 Use the local HTTP/HTTPS address printed by ASP.NET Core. In **Development**, Swagger UI is available at `/swagger`. The health endpoint is `GET /health`. When the application has static frontend assets in `src/Api/wwwroot`, ASP.NET Core serves them from the same host.
 
+### 6. Run the Puffi frontend (optional development server)
+
+The repository includes a React + TypeScript frontend in `frontend/`. On a **fresh clone/download**, install its npm dependencies first. `dotnet restore` does not install JavaScript packages.
+
+Keep the API running on `http://localhost:5289` in the first terminal. In a **second terminal**, from the repository root:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Vite proxies `/api` and `/health` to `http://localhost:5289`.
+
+You **do not need Node.js or Vite to view the committed production frontend**: simply start the API and open `http://localhost:5289`. The built Puffi assets are already committed under `src/Api/wwwroot`.
+
+If you modify the frontend, rebuild the static assets before committing the change:
+
+```bash
+cd frontend
+npm ci  # only needed once per fresh checkout
+npm run build
+cd ..
+```
+
+The build writes to `src/Api/wwwroot`. Review and commit the regenerated assets when publishing frontend changes.
+
 ## Tests
 
 The repository contains eight test projects. Test project names remain module-specific even though production code now uses four layer-first projects.
@@ -175,10 +205,10 @@ The repository contains eight test projects. Test project names remain module-sp
 | `GiftCard.Rewards.Domain.Tests` | 17 |
 | `GiftCard.Storefront.Application.Tests` | 31 |
 | `GiftCard.Checkout.Application.Tests` | 24 |
-| `GiftCard.Checkout.Infrastructure.Tests` | 53 |
+| `GiftCard.Checkout.Infrastructure.Tests` | 54 |
 | `GiftCard.Rewards.Infrastructure.Tests` | 19 |
 | `GiftCard.Api.Tests` | 83 |
-| **Total** | **310** |
+| **Total** | **311** |
 
 ### Domain and application tests
 
