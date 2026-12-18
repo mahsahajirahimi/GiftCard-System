@@ -80,6 +80,19 @@ public sealed class EfGiftCardIssuanceRepository :
                     "Gift card issuance is incomplete.");
             }
 
+            // Older paid orders may already have cards without being marked
+            // fulfilled. Repair that state without issuing duplicate cards.
+            if (order.Status == OrderStatus.Paid)
+            {
+                order.Fulfill();
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
             return existing;
         }
 
@@ -113,6 +126,10 @@ public sealed class EfGiftCardIssuanceRepository :
         await _db.IssuedGiftCards.AddRangeAsync(
             cards,
             cancellationToken);
+
+        // Fulfilled means all purchased cards have been issued, not that
+        // the customer has opened their codes. Delivery is tracked per card.
+        order.Fulfill();
 
         await _db.SaveChangesAsync(cancellationToken);
 

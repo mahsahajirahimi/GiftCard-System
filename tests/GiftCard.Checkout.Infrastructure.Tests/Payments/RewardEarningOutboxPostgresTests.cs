@@ -119,7 +119,7 @@ public sealed class RewardEarningOutboxPostgresTests : IAsyncLifetime
                 result.PaymentStatus);
 
             Assert.Equal(
-                OrderStatus.Paid,
+                OrderStatus.Fulfilled,
                 result.OrderStatus);
         }
 

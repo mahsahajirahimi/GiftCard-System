@@ -213,7 +213,7 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
                     PaymentGatewayResult.Approved("tx-postgres"));
 
             Assert.Equal(PaymentStatus.Succeeded, result.PaymentStatus);
-            Assert.Equal(OrderStatus.Paid, result.OrderStatus);
+            Assert.Equal(OrderStatus.Fulfilled, result.OrderStatus);
         }
 
         await using var verificationDb = CreateContext();
@@ -224,7 +224,7 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
         var payment = await verificationDb.Payments
             .SingleAsync(x => x.Id == reserved.PaymentId);
 
-        Assert.Equal(OrderStatus.Paid, order.Status);
+        Assert.Equal(OrderStatus.Fulfilled, order.Status);
         Assert.Equal(PaymentStatus.Succeeded, payment.Status);
         Assert.Equal("tx-postgres", payment.GatewayTransactionId);
     }
@@ -276,7 +276,7 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
             .Where(x => x.OrderId == _order.Id)
             .ToListAsync();
 
-        Assert.Equal(OrderStatus.Paid, order.Status);
+        Assert.Equal(OrderStatus.Fulfilled, order.Status);
         Assert.Equal(2, payments.Count);
 
         Assert.Single(
@@ -534,7 +534,7 @@ public sealed class EfPaymentAttemptStorePostgresTests : IAsyncLifetime
 
         Assert.True(
             (savedPayment.Status == PaymentStatus.Succeeded &&
-             savedOrder.Status == OrderStatus.Paid)
+             savedOrder.Status == OrderStatus.Fulfilled)
             ||
             (savedPayment.Status == PaymentStatus.Failed &&
              savedOrder.Status == OrderStatus.PaymentFailed));

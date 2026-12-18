@@ -117,7 +117,7 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
                 result.PaymentStatus);
 
             Assert.Equal(
-                OrderStatus.Paid,
+                OrderStatus.Fulfilled,
                 result.OrderStatus);
         }
 
@@ -249,7 +249,7 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
                 second.PaymentStatus);
 
             Assert.Equal(
-                OrderStatus.Paid,
+                OrderStatus.Fulfilled,
                 second.OrderStatus);
         }
 
@@ -333,7 +333,7 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
                 result.PaymentStatus);
 
             Assert.Equal(
-                OrderStatus.Paid,
+                OrderStatus.Fulfilled,
                 result.OrderStatus);
         });
 
@@ -349,7 +349,7 @@ public sealed class PaymentGiftCardIssuancePostgresTests :
             .Where(x => x.OrderId == _order.Id)
             .ToListAsync();
 
-        Assert.Equal(OrderStatus.Paid, order.Status);
+        Assert.Equal(OrderStatus.Fulfilled, order.Status);
 
         Assert.Equal(
             PaymentStatus.Succeeded,
